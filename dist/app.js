@@ -4,6 +4,37 @@ const search = document.querySelector('#search');
 let state;
 const current = () => nodes.get(location.hash.slice(1)) || proof[0];
 
+const branchLabels = {
+  waiting: 'Awaiting review',
+  partial: 'Review recorded',
+  unmapped: 'Mapping pending',
+  gap: 'Open gap',
+  covered: 'Branch covered',
+};
+
+function branchStatuses(reviewState) {
+  if (!reviewState) return new Map();
+  const {pendingMap, pendingProof, unmapped, gaps} = reviewState.coverage;
+  const waitingForProof = new Set(pendingProof);
+  const waitingForMap = new Set(pendingMap);
+  const unfinished = new Set(unmapped);
+  const blocked = new Set(gaps.map(gap => gap.node));
+  const results = new Map();
+  function status(id) {
+    if (results.has(id)) return results.get(id);
+    const children = nodes.get(id).deps.map(status);
+    let value = 'waiting';
+    if (blocked.has(id) || children.includes('gap')) value = 'gap';
+    else if (unfinished.has(id)) value = 'unmapped';
+    else if (!waitingForProof.has(id) && !waitingForMap.has(id) && children.every(child => child === 'covered')) value = 'covered';
+    else if (!waitingForProof.has(id) || (nodes.get(id).round === 1 && !waitingForMap.has(id))) value = 'partial';
+    results.set(id, value);
+    return value;
+  }
+  for (const id of nodes.keys()) status(id);
+  return results;
+}
+
 function link(id) {
   const el = document.createElement('a');
   el.href = '#' + id;
@@ -11,12 +42,24 @@ function link(id) {
   if (current().id === id) el.setAttribute('aria-current','page');
   return el;
 }
-function list(ids, nested = false) {
+function list(ids, nested = false, statuses = null) {
   const ul = document.createElement('ul');
   for (const id of ids) {
     const li = document.createElement('li');
-    li.append(link(id));
-    if (nested && nodes.get(id).deps.length) li.append(list(nodes.get(id).deps,true));
+    const anchor = link(id);
+    if (statuses) {
+      li.className = 'branch';
+      const value = statuses.get(id);
+      if (value) {
+        li.dataset.status = value;
+        const badge = document.createElement('span');
+        badge.className = 'branch-status';
+        badge.textContent = branchLabels[value];
+        anchor.append(badge);
+      }
+    }
+    li.append(anchor);
+    if (nested && nodes.get(id).deps.length) li.append(list(nodes.get(id).deps,true,statuses));
     ul.append(li);
   }
   return ul;
@@ -24,7 +67,8 @@ function list(ids, nested = false) {
 function tree() {
   const query = search.value.toLowerCase().trim();
   const matches = proof.filter(n => [n.title,n.name,n.signature].some(value => value.toLowerCase().includes(query)));
-  document.querySelector('#tree').replaceChildren(query ? matches.length ? list(matches.map(n=>n.id)) : 'No matching steps.' : list(['rh'],true));
+  const statuses = branchStatuses(state);
+  document.querySelector('#tree').replaceChildren(query ? matches.length ? list(matches.map(n=>n.id),false,statuses) : 'No matching steps.' : list(['rh'],true,statuses));
 }
 function dashboard() {
   const el = document.querySelector('#coverage');
@@ -108,3 +152,15 @@ search.addEventListener('input',tree);
 window.addEventListener('hashchange',render);
 render();
 refresh().catch(error => { document.querySelector('#coverage').textContent = error.message; });
+window.setInterval(async () => {
+  if (document.hidden) return;
+  try {
+    const next = await request('/api/reviews');
+    if (JSON.stringify(next) === JSON.stringify(state)) return;
+    state = next;
+    tree();
+    dashboard();
+  } catch {
+    // Keep the last successful snapshot during a temporary connection failure.
+  }
+}, 30000);
