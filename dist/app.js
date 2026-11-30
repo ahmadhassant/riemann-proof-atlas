@@ -1,84 +1,110 @@
-const byId = new Map(proof.map(node => [node.id, node]));
-const revision = '72fead102f663d5c7a407964a13dc0cf9d977207';
-const storageKey = 'riemann-proof-atlas-' + revision;
-const statuses = ['Argument and interfaces checked','Gap found','Review in progress'];
+const nodes = new Map(proof.map(n => [n.id,n]));
 const step = document.querySelector('#step');
-const tree = document.querySelector('#tree');
 const search = document.querySelector('#search');
-let reviews = JSON.parse(localStorage.getItem(storageKey) || '[]');
-const active = () => byId.get(location.hash.slice(1)) || proof[0];
+let state;
+const current = () => nodes.get(location.hash.slice(1)) || proof[0];
 
-function renderTree() {
-  const query = search.value.trim().toLowerCase();
-  function link(node) {
-    return '<a href="#' + node.id + '"' + (active().id === node.id ? ' aria-current="page"' : '') + '>' + node.title + '</a>';
+function link(id) {
+  const el = document.createElement('a');
+  el.href = '#' + id;
+  el.textContent = nodes.get(id).title;
+  if (current().id === id) el.setAttribute('aria-current','page');
+  return el;
+}
+function list(ids, nested = false) {
+  const ul = document.createElement('ul');
+  for (const id of ids) {
+    const li = document.createElement('li');
+    li.append(link(id));
+    if (nested && nodes.get(id).deps.length) li.append(list(nodes.get(id).deps,true));
+    ul.append(li);
   }
-  function branch(id) {
-    const node = byId.get(id);
-    return '<li>' + link(node) + (node.deps.length ? '<ul>' + node.deps.map(branch).join('') + '</ul>' : '') + '</li>';
+  return ul;
+}
+function tree() {
+  const query = search.value.toLowerCase().trim();
+  const matches = proof.filter(n => [n.title,n.name,n.signature].some(value => value.toLowerCase().includes(query)));
+  document.querySelector('#tree').replaceChildren(query ? matches.length ? list(matches.map(n=>n.id)) : 'No matching steps.' : list(['rh'],true));
+}
+function dashboard() {
+  const el = document.querySelector('#coverage');
+  if (!state) return;
+  const {pendingMap,pendingProof,unmapped,gaps,rounds} = state.coverage;
+  el.replaceChildren();
+  const groups = [
+    ['1 · Map review',rounds[0],pendingMap,'Steps to review'],
+    ['2 · Proof and handoff review',rounds[1],pendingProof,'Steps to review'],
+    ['3 · Final coverage audit',rounds[2],unmapped,'Branches awaiting prerequisite mapping'],
+  ];
+  for (const [title,status,ids,label] of groups) {
+    const item = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = title + ' · ' + status;
+    item.append(summary);
+    if (ids.length) item.append(label + ' (' + ids.length + ')', list(ids));
+    el.append(item);
   }
-  const matches = proof.filter(n => [n.title,n.name,n.signature].some(s => s.toLowerCase().includes(query)));
-  tree.innerHTML = query ? (matches.length ? '<ul>' + matches.map(n => '<li>' + link(n) + '</li>').join('') + '</ul>' : '<p>No matching steps.</p>') : '<ul>' + branch('rh') + '</ul>';
-  const covered = new Set(reviews.filter(r => r.status === statuses[0]).map(r => r.node));
-  document.querySelector('#coverage').textContent = covered.size + ' of ' + proof.length + ' mapped steps have a completed review record. The map covers the top-level argument.';
+  const blockers = document.createElement('p');
+  blockers.textContent = gaps.length + ' open gaps · ' + unmapped.length + ' branches with unfinished mapping';
+  el.append(blockers);
 }
 
 function render() {
-  const node = active();
-  renderTree();
-  step.innerHTML = '<p class="small">PROOF STEP · READING OUTLINE</p><h2></h2><p id="sketch"></p><p class="note" id="task"></p><h3>Lean statement</h3><pre></pre><a id="source">Open pinned Lean source ↗</a><h3>Review dependencies</h3><ul id="deps"></ul><h3>Review records</h3><div id="records"></div><form id="review"><label>Reviewer<input name="reviewer" type="text" required maxlength="100"></label><label>Finding<select name="status">' + statuses.map(s => '<option>' + s + '</option>').join('') + '</select></label><label>Notes and evidence<textarea name="notes" rows="4" required maxlength="8000" placeholder="What did you check? Which lemmas did you assume?"></textarea></label><button type="submit">Save review locally</button></form>';
+  tree();
+  dashboard();
+  const node = current();
+  step.innerHTML = '<p class="small">PROOF STEP · READING OUTLINE</p><h2></h2><p id="sketch"></p><p class="note" id="task"></p><h3>Lean statement</h3><pre></pre><a id="source">Open pinned Lean source ↗</a><h3>Mapped prerequisites</h3><div id="deps"></div><h3>Shared review records</h3><div id="records"></div><form><label>Reviewer name<input name="reviewer" type="text" required maxlength="100" autocomplete="name"></label><label>Task<select name="kind"></select></label><label id="target" hidden>Gap to resolve<select name="target"></select></label><label>Notes and evidence<textarea name="notes" rows="4" required maxlength="8000" placeholder="Document the argument, exact assumptions, and evidence for each handoff."></textarea></label><button type="submit">Submit review</button><p id="feedback" role="status"></p></form>';
   step.querySelector('h2').textContent = node.title;
   step.querySelector('#sketch').textContent = node.sketch;
   step.querySelector('#task').textContent = node.task;
   step.querySelector('pre').textContent = node.signature;
   step.querySelector('#source').href = node.source;
-  step.querySelector('#deps').innerHTML = node.deps.length ? node.deps.map(id => '<li><a href="#' + id + '">' + byId.get(id).title + '</a></li>').join('') : '<li>Detailed prerequisite mapping is pending. Follow the Lean source for this branch.</li>';
+  const deps = step.querySelector('#deps');
+  if (node.deps.length) deps.append(list(node.deps));
+  if (node.mappingPending) deps.append('Detailed prerequisite mapping is pending.');
   const records = step.querySelector('#records');
-  const relevant = reviews.filter(r => r.node === node.id);
-  if (!relevant.length) records.textContent = 'No review records for this step.';
-  for (const record of relevant) {
+  const related = (state?.records || []).filter(r => r.node === node.id);
+  if (!related.length) records.textContent = state ? 'No shared reviews for this step.' : 'Loading shared reviews…';
+  for (const record of related) {
     const entry = document.createElement('p');
     entry.className = 'review';
-    entry.textContent = record.reviewer + ' · ' + record.status + '\n' + record.notes;
+    entry.textContent = record.reviewer + ' · ' + record.kind + '\n' + record.notes;
     records.append(entry);
   }
-  step.querySelector('form').addEventListener('submit', event => {
+  const form = step.querySelector('form');
+  const select = form.elements.kind;
+  const gaps = (state?.coverage.gaps || []).filter(r => r.node === node.id);
+  if (node.round === 1) select.add(new Option('Round 1 · Approve this map entry','map'));
+  select.add(new Option('Round 2 · Approve proof and handoffs','proof'));
+  select.add(new Option('Report a gap','gap'));
+  if (gaps.length) select.add(new Option('Record a gap resolution','resolution'));
+  if (node.id === 'rh' && ['ready','complete'].includes(state?.coverage.rounds[2])) select.add(new Option('Round 3 · Record final audit','audit'));
+  for (const gap of gaps) form.elements.target.add(new Option(gap.notes.slice(0,120),gap.id));
+  select.addEventListener('change',() => { step.querySelector('#target').hidden = select.value !== 'resolution'; });
+  form.addEventListener('submit',async event => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const reviewer = data.get('reviewer').trim();
-    const notes = data.get('notes').trim();
-    if (!reviewer || !notes) return;
-    reviews.push({id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),node:node.id,reviewer,status:data.get('status'),notes});
-    save();
+    const feedback = form.querySelector('#feedback');
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      const submitted = await request('/api/reviews',{method:'POST',headers:{'content-type':'application/json'}, body:JSON.stringify({node:node.id,...Object.fromEntries(new FormData(form))})});
+      await refresh();
+      step.querySelector('#feedback').textContent = submitted.duplicate ? 'This review is already recorded.' : 'Review saved to the shared register.';
+    } catch(error) { feedback.textContent = error.message; }
+    finally { button.disabled = false; }
   });
 }
-function save() {
-  localStorage.setItem(storageKey, JSON.stringify(reviews));
+async function request(path, options) {
+  const result = await fetch(path,options);
+  const data = await result.json();
+  if (!result.ok) throw new Error(data.error || 'The review service is unavailable.');
+  return data;
+}
+async function refresh() {
+  state = await request('/api/reviews');
   render();
 }
-search.addEventListener('input', renderTree);
-window.addEventListener('hashchange', render);
-document.querySelector('#export').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify({revision,reviews},null,2)], {type:'application/json'}));
-  const link = Object.assign(document.createElement('a'),{href:url,download:'riemann-proof-reviews.json'});
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-document.querySelector('#import').addEventListener('change', async event => {
-  const file = event.currentTarget.files[0];
-  if (!file) return;
-  const input = event.currentTarget;
-  try {
-    const data = JSON.parse(await file.text());
-    if (data.revision !== revision || !Array.isArray(data.reviews) || !data.reviews.every(r => r && [r.id,r.reviewer,r.notes].every(value => typeof value === 'string' && value.trim()) && byId.has(r.node) && statuses.includes(r.status))) throw new Error('Invalid review export or proof revision.');
-    const merged = new Map(reviews.map(r => [r.id,r]));
-    for (const record of data.reviews) if (!merged.has(record.id)) merged.set(record.id,record);
-    reviews = [...merged.values()];
-    save();
-  } catch (error) {
-    alert(error.message);
-  } finally {
-    input.value = '';
-  }
-});
+search.addEventListener('input',tree);
+window.addEventListener('hashchange',render);
 render();
+refresh().catch(error => { document.querySelector('#coverage').textContent = error.message; });

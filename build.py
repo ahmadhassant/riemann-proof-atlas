@@ -18,8 +18,17 @@ nodes = [
  ('long','C · Bound the determinant below','New/Determinant/Twist/LongForms','integral_forms_long',[],'Apply the product formula with local twists. The determinant ratios and the local denominator bounds control the total loss.','Check the local twist choices, comparison of determinants, and dependence on Hecke L-values and Euler systems.'),
 ]
 
+extensions = [
+ ('density','Count exceptional twists','Lib/Analytic/QuadraticTwist','zero_density_quadTwist',[], 'Bound the set of bad quadratic twists.', 'Check the zero detector and averaged theta-series estimates.'),
+ ('index-local','Control local colength','New/Reduction/ShortAndEnough','indexLe_of_mem_image_normalizedPoincare',[], 'Control local denominators for the normalized map.', 'Check the hypotheses for integral source forms and the local bounds.'),
+ ('spanning','Bound the rank of translated images','New/Reduction/ShortAndEnough','exists_le_finrank_iSup_range_normalizedPoincare',[], 'Use the spreading estimate to control the dimension of a sum of ranges.', 'Check the second moment and compare the ranks.'),
+ ('ratio','Bound the height of the chain ratio','New/Determinant/Twist/LongForms','heightLe_chainDeterminant_one_div',['single-lift','chain-ratio'], 'Compare twisted and untwisted determinants along the chain.', 'Check the transfer identities and the accumulation of losses.'),
+ ('single-lift','Bound the determinant ratio of one lift','New/Determinant/Twist/LongForms','exists_hasSmallRatios_heightLe_liftDeterminant_div',[], 'Select compatible twists with controlled local denominators.', 'Check the denominator budget and the dependency on Euler systems.'),
+ ('chain-ratio','Decompose the chain determinant ratio','New/Determinant/Twist/LongForms','exists_chainDeterminant_one_div_eq',[], 'Express the chain ratio via individual ratios and transfer factors.', 'Check all nonvanishing and normalization conditions.'),
+]
+extra_edges = {'twists':['density'], 'index':['index-local'], 'span':['spanning'], 'long':['ratio']}
 data = []
-for key, title, file, name, deps, sketch, task in nodes:
+for key, title, file, name, deps, sketch, task in nodes + extensions:
     path = file + '.lean'
     source = (src / path).read_text(encoding='utf-8')
     start = re.search(r'^(?:theorem|lemma) ' + re.escape(name) + r'(?=\s|:)', source, re.M)
@@ -27,7 +36,10 @@ for key, title, file, name, deps, sketch, task in nodes:
         raise ValueError(name)
     signature = source[start.start():].split(':= by', 1)[0] if key != 'rh' else source[start.start():].split(' := ', 1)[0]
     line = source.count('\n', 0, start.start()) + 1
-    data.append(dict(id=key,title=title,name=name,deps=deps,sketch=sketch,task=task,signature=signature.strip(),
+    children = deps + extra_edges.get(key, [])
+    data.append(dict(id=key,title=title,name=name,deps=children,sketch=sketch,task=task,signature=signature.strip(),
+        round=1 if any(row[0] == key for row in nodes) else 2,
+        mappingPending=not children,
         source=f'https://github.com/lsernau/grh-lean/blob/{revision}/grh/src/{path}#L{line}'))
 (root/'dist'/'proof.js').write_text('const proof = ' + json.dumps(data, ensure_ascii=False, indent=2) + ';\n',encoding='utf-8')
 
