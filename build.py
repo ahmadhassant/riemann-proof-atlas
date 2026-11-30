@@ -37,7 +37,13 @@ for key, title, file, name, deps, sketch, task in nodes + extensions:
     signature = source[start.start():].split(':= by', 1)[0] if key != 'rh' else source[start.start():].split(' := ', 1)[0]
     line = source.count('\n', 0, start.start()) + 1
     children = deps + extra_edges.get(key, [])
+    namespace = ''
+    if file in ('New/Reduction/ShortAndEnough', 'New/Determinant/Twist/LongForms'):
+        namespace = 'New.Data.'
+    elif file != 'Main' and not name.startswith('New.'):
+        namespace = 'New.'
     data.append(dict(id=key,title=title,name=name,deps=children,sketch=sketch,task=task,signature=signature.strip(),
+        leanModule=file.replace('/', '.'), leanDeclaration=namespace + name,
         round=1 if any(row[0] == key for row in nodes) else 2,
         mappingPending=not children,
         source=f'https://github.com/lsernau/grh-lean/blob/{revision}/grh/src/{path}#L{line}'))

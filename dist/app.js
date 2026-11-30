@@ -2,6 +2,7 @@ const nodes = new Map(proof.map(n => [n.id,n]));
 const step = document.querySelector('#step');
 const search = document.querySelector('#search');
 let state;
+let leanEvidence;
 const current = () => nodes.get(location.hash.slice(1)) || proof[0];
 
 const branchLabels = {
@@ -103,6 +104,10 @@ function render() {
   step.querySelector('#task').textContent = node.task;
   step.querySelector('pre').textContent = node.signature;
   step.querySelector('#source').href = node.source;
+  const evidence = document.createElement('section');
+  evidence.id = 'lean-evidence';
+  step.querySelector('#source').after(evidence);
+  renderLeanEvidence(node);
   const deps = step.querySelector('#deps');
   if (node.deps.length) deps.append(list(node.deps));
   if (node.mappingPending) deps.append('Detailed prerequisite mapping is pending.');
@@ -138,6 +143,32 @@ function render() {
     finally { button.disabled = false; }
   });
 }
+function renderLeanEvidence(node) {
+  const panel = step.querySelector('#lean-evidence');
+  if (!panel) return;
+  const check = leanEvidence?.tasks?.[node.id];
+  const heading = document.createElement('h3');
+  heading.textContent = 'Lean 4 evidence';
+  const summary = document.createElement('p');
+  summary.textContent = !leanEvidence ? 'Loading evidence…'
+    : leanEvidence.error ? 'Lean evidence could not be loaded.'
+    : !check ? 'No run has been published for this task.'
+    : check.status === 'passed' ? 'Declaration and axiom check passed.'
+    : 'The declaration or axiom check failed. See the log.';
+  const declaration = document.createElement('code');
+  declaration.textContent = node.leanDeclaration;
+  panel.replaceChildren(heading, summary, declaration);
+  const details = document.createElement('details');
+  const label = document.createElement('summary');
+  label.textContent = check ? 'Runner input, axioms and output' : 'Lean commands for this task';
+  const log = document.createElement('pre');
+  log.textContent = check
+    ? [leanEvidence.lean, 'Proof revision ' + leanEvidence.revision, 'Mathlib ' + leanEvidence.mathlib,
+       'Checked at ' + check.checkedAt, 'Axioms: ' + (check.axioms.join(', ') || 'none listed'), check.source, check.log].join('\n\n')
+    : 'import ' + node.leanModule + '\n\n#check @' + node.leanDeclaration + '\n#print axioms ' + node.leanDeclaration;
+  details.append(label, log);
+  panel.append(details);
+}
 async function request(path, options) {
   const result = await fetch(path,options);
   const data = await result.json();
@@ -152,6 +183,13 @@ search.addEventListener('input',tree);
 window.addEventListener('hashchange',render);
 render();
 refresh().catch(error => { document.querySelector('#coverage').textContent = error.message; });
+request('/lean-evidence.json').then(result => {
+  leanEvidence = result;
+  renderLeanEvidence(current());
+}, () => {
+  leanEvidence = {error:true};
+  renderLeanEvidence(current());
+});
 window.setInterval(async () => {
   if (document.hidden) return;
   try {
