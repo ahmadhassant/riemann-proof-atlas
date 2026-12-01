@@ -8,7 +8,7 @@ import re
 import subprocess
 import tempfile
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 CHECKOUT = ROOT.parent / 'grh-lean'
 PROJECT = CHECKOUT / 'grh'
 REVISION = '72fead102f663d5c7a407964a13dc0cf9d977207'

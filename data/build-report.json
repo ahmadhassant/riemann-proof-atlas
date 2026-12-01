@@ -1,0 +1,89 @@
+{
+ "proof": "https://github.com/lsernau/grh-lean",
+ "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+ "edition": "readable (grh/)",
+ "lean": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+ "mathlib": "56a005855ea17e0b0958f73ec801ae140b0a1679",
+ "build": {
+  "result": "Build completed successfully (9852 jobs)",
+  "machine": "Windows 10, 8 cores, 34 GB RAM",
+  "started": "2026-11-30T22:46+09:00",
+  "finished": "2026-12-01T01:41+09:00",
+  "warnings": 10,
+  "errors": 0
+ },
+ "axioms": {
+  "riemannHypothesis": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "riemannZeta_eq_zero_re": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "LFunction_ne_zero_of_half_lt_re": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "LFunction_eq_zero_re": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "LFunction_eq_zero_re_of_isPrimitive": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ "atlasChecks": {
+  "rh": "passed",
+  "reduction": "passed",
+  "landau": "passed",
+  "twists": "passed",
+  "prime": "passed",
+  "determinant": "passed",
+  "short": "passed",
+  "index": "passed",
+  "span": "passed",
+  "long": "passed",
+  "density": "passed",
+  "index-local": "passed",
+  "spanning": "passed",
+  "ratio": "passed",
+  "single-lift": "passed",
+  "chain-ratio": "passed"
+ },
+ "dependencyGraph": {
+  "tool": "scripts/DepGraph.lean (Lean metaprogram over the compiled environment; walks types and values)",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "roots": [
+   "riemannHypothesis"
+  ],
+  "units": 802,
+  "declarations": 28266,
+  "rawProjectNodes": 49823,
+  "externalLeaves": 31935,
+  "edges": 471430,
+  "unusedFiles": [
+   "New.Spanning.RemainingTerms.Denominators"
+  ],
+  "byStep": {
+   "shared": 457,
+   "density": 3,
+   "landau": 2,
+   "prime": 8,
+   "single-lift": 288,
+   "spanning": 15,
+   "long": 14,
+   "chain-ratio": 10,
+   "rh": 2,
+   "determinant": 1,
+   "short": 1,
+   "reduction": 1
+  }
+ }
+}

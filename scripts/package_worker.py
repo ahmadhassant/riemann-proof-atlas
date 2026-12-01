@@ -2,7 +2,7 @@ from pathlib import Path
 from hashlib import sha256
 import json
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parent.parent
 dist = root / 'dist'
 server = dist / 'server'
 server.mkdir(exist_ok=True)
@@ -19,6 +19,6 @@ if evidence.exists():
 else:
     body = '{"tasks":{}}'
 assets['/lean-evidence.json'] = dict(body=body, type='application/json; charset=utf-8')
-module = (root/'worker.mjs').read_text(encoding='utf-8').split('\n',1)[1]
+module = (root/'scripts'/'worker.mjs').read_text(encoding='utf-8').split('\n',1)[1]
 module = 'const assets = '+json.dumps(assets)+';\nconst proof = '+json.dumps(proof)+';\nconst revision = "72fead102f663d5c7a407964a13dc0cf9d977207";\nconst mapVersion = "review-2";\n'+module
 (server/'index.js').write_text(module,encoding='utf-8')

@@ -1,0 +1,232 @@
+{
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "mathlib": "56a005855ea17e0b0958f73ec801ae140b0a1679",
+  "lean": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+  "proofDigest": "5b079be02f56e1e9ea3a8511d28f2072d027d14e8fdcc5d0dfbfa8a93adf3244",
+  "tasks": {
+    "rh": {
+      "declaration": "riemannHypothesis",
+      "module": "Main",
+      "source": "import Main\n\n#check @riemannHypothesis\n#print axioms riemannHypothesis\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "riemannHypothesis : RiemannHypothesis\n'riemannHypothesis' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:33:57.591099+00:00"
+    },
+    "reduction": {
+      "declaration": "New.grh",
+      "module": "New.Reduction.OneSidedBound",
+      "source": "import New.Reduction.OneSidedBound\n\n#check @New.grh\n#print axioms New.grh\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "New.grh : DirichletLNonvanishingRightOfHalf\n'New.grh' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:34:25.020087+00:00"
+    },
+    "landau": {
+      "declaration": "New.LFunction_ne_zero_of_primeRemainder_le",
+      "module": "New.Reduction.Zeros.Criterion",
+      "source": "import New.Reduction.Zeros.Criterion\n\n#check @New.LFunction_ne_zero_of_primeRemainder_le\n#print axioms New.LFunction_ne_zero_of_primeRemainder_le\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.LFunction_ne_zero_of_primeRemainder_le : ∀ {q₀ : ℕ} [inst : NeZero q₀],\n  8 ∣ q₀ →\n    ∀ {d₀ : ℕ},\n      d₀ % 8 = 7 →\n        d₀.Coprime q₀ →\n          ∀ {β : ℝ},\n            1 / 2 < β →\n              (∀ (d : Nat.Primes),\n                  ↑d ≡ d₀ [MOD q₀] → ∀ᶠ (x : ℝ) in Filter.atTop, New.primeRemainder (↑d) q₀ x ≤ x ^ (β - 1)) →\n                ∀ (ψ : DirichletCharacter ℂ q₀) {ρ : ℂ}, ρ ≠ 1 → β < ρ.re → DirichletCharacter.LFunction ψ ρ ≠ 0\n'New.LFunction_ne_zero_of_primeRemainder_le' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:34:51.405072+00:00"
+    },
+    "twists": {
+      "declaration": "New.exists_entireL_quadTwist_ne_zero",
+      "module": "Lib.Analytic.QuadraticTwist",
+      "source": "import Lib.Analytic.QuadraticTwist\n\n#check @New.exists_entireL_quadTwist_ne_zero\n#print axioms New.exists_entireL_quadTwist_ne_zero\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.exists_entireL_quadTwist_ne_zero : ∀ {N : ℕ} [inst : NeZero N] {β : ℝ} (H : ℝ) {a : ZMod N},\n  1 / 2 < β →\n    IsUnit a →\n      (∀ (d : Nat.Primes), ↑↑d = a → ↑d % 8 = 7 ∧ N.Coprime ↑d) →\n        ∃ d,\n          ↑↑d = a ∧\n            ∀ (ξ : DirichletCharacter ℂ N) (s : ℂ), β ≤ s.re → |s.im| ≤ H → New.entireL (New.quadTwist ξ ↑d) s ≠ 0\n'New.exists_entireL_quadTwist_ne_zero' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:35:17.203058+00:00"
+    },
+    "prime": {
+      "declaration": "New.eventually_primeRemainder_le_rpow",
+      "module": "New.Reduction.OneSidedBound",
+      "source": "import New.Reduction.OneSidedBound\n\n#check @New.eventually_primeRemainder_le_rpow\n#print axioms New.eventually_primeRemainder_le_rpow\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.eventually_primeRemainder_le_rpow : ∀ {q₀ : ℕ} [inst : NeZero q₀],\n  18480 ∣ q₀ →\n    ∀ {d : ℕ} [hd_prime : Fact (Nat.Prime d)],\n      d ≡ q₀ / 2 - 1 [MOD q₀] →\n        ∀ {ε : ℝ}, 0 < ε → ∀ᶠ (y : ℝ) in Filter.atTop, New.primeRemainder d q₀ y ≤ y ^ (-1 / 2 + ε)\n'New.eventually_primeRemainder_le_rpow' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:35:44.918377+00:00"
+    },
+    "determinant": {
+      "declaration": "New.star_inequality",
+      "module": "New.Reduction.MainInequality",
+      "source": "import New.Reduction.MainInequality\n\n#check @New.star_inequality\n#print axioms New.star_inequality\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.star_inequality : ∀ {P : New.Parameters} (D : New.Data P), ↑D.m * D.totalRemainder ≤ ↑D.f * ↑D.a * D.logB ^ 5\n'New.star_inequality' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:36:12.349542+00:00"
+    },
+    "short": {
+      "declaration": "New.Data.span_short_integralRamified_eq_top",
+      "module": "New.Reduction.ShortAndEnough",
+      "source": "import New.Reduction.ShortAndEnough\n\n#check @New.Data.span_short_integralRamified_eq_top\n#print axioms New.Data.span_short_integralRamified_eq_top\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.Data.span_short_integralRamified_eq_top : ∀ {P : New.Parameters} (D : New.Data P),\n  Submodule.span ℂ\n      {φ |\n        φ ∈ D.integralRamified ∧\n          ∀ (s : D.chosenGL) (σ : ℂ ≃+* ℂ),\n            ((D.Θ 1) ((D.normalizedPoincare s) φ)).normSqAt σ ≤\n              Real.exp (D.mainAmount - ↑D.m * D.totalRemainder + ↑D.f * ↑D.a * D.logB ^ 4)} =\n    ⊤\n'New.Data.span_short_integralRamified_eq_top' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:36:39.492412+00:00"
+    },
+    "index": {
+      "declaration": "New.Data.indexLe_normalizedPoincare",
+      "module": "New.Reduction.ShortAndEnough",
+      "source": "import New.Reduction.ShortAndEnough\n\n#check @New.Data.indexLe_normalizedPoincare\n#print axioms New.Data.indexLe_normalizedPoincare\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.Data.indexLe_normalizedPoincare : ∀ {P : New.Parameters} (D : New.Data P) (t : Finset D.chosenGL) {n : ℕ}\n  {y : Fin n → ↥D.targetForms},\n  (∀ (i : Fin n), ∃ s ∈ t, y i ∈ ⇑(D.normalizedPoincare s) '' D.integralRamified) →\n    D.targetLattice.IndexLe y (↑t.card * ↑(Module.finrank ℂ ↥D.ramifiedSourceForms) * (2 * D.errorUnit))\n'New.Data.indexLe_normalizedPoincare' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:37:06.737515+00:00"
+    },
+    "span": {
+      "declaration": "New.Data.enough_forms",
+      "module": "New.Reduction.ShortAndEnough",
+      "source": "import New.Reduction.ShortAndEnough\n\n#check @New.Data.enough_forms\n#print axioms New.Data.enough_forms\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.Data.enough_forms : ∀ {P : New.Parameters} (D : New.Data P),\n  0 < D.targetDim ∧\n    ∃ t,\n      ↑t.card * ↑(Module.finrank ℂ ↥D.ramifiedSourceForms) ≤ 5 * ↑D.targetDim * Real.log (1 + 2 * D.b ^ 2) ∧\n        (1 - 4 / D.b ^ 2) * ↑D.targetDim ≤ ↑(Module.finrank ℂ ↥(⨆ s ∈ t, (D.normalizedPoincare s).range))\n'New.Data.enough_forms' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:37:33.488046+00:00"
+    },
+    "long": {
+      "declaration": "New.Data.integral_forms_long",
+      "module": "New.Determinant.Twist.LongForms",
+      "source": "import New.Determinant.Twist.LongForms\n\n#check @New.Data.integral_forms_long\n#print axioms New.Data.integral_forms_long\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.Data.integral_forms_long : ∀ {P : New.Parameters} {D : New.Data P} {n : ℕ} {y : Fin n → ↥D.targetForms} {δ c : ℝ},\n  LinearIndependent ℂ y →\n    (1 - 4 / D.b ^ 2) * ↑D.targetDim ≤ ↑n →\n      D.targetLattice.IndexLe y δ →\n        D.targetLattice.CovolumeLe y c → ↑D.targetDim * (D.mainAmount - 3 * (↑D.f * ↑D.a * D.logB ^ 4)) ≤ c + 2 * δ\n'New.Data.integral_forms_long' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:38:01.710421+00:00"
+    },
+    "density": {
+      "declaration": "New.zero_density_quadTwist",
+      "module": "Lib.Analytic.QuadraticTwist",
+      "source": "import Lib.Analytic.QuadraticTwist\n\n#check @New.zero_density_quadTwist\n#print axioms New.zero_density_quadTwist\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.zero_density_quadTwist : ∀ {N : ℕ} [inst : NeZero N] {δ : ℝ},\n  0 < δ →\n    ∀ (H : ℝ) {a : ZMod N},\n      (∀ (d : ℕ), Nat.Prime d → ↑d = a → d % 8 = 7 ∧ N.Coprime d) →\n        (fun X => ↑{d ∈ Finset.Ioc 0 X | New.IsBadPrime a (1 / 2 + 9 * δ) H d}.card) =O[Filter.atTop] fun X =>\n          ↑X ^ (1 - δ / 2)\n'New.zero_density_quadTwist' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:38:27.406085+00:00"
+    },
+    "index-local": {
+      "declaration": "New.Data.indexLe_of_mem_image_normalizedPoincare",
+      "module": "New.Reduction.ShortAndEnough",
+      "source": "import New.Reduction.ShortAndEnough\n\n#check @New.Data.indexLe_of_mem_image_normalizedPoincare\n#print axioms New.Data.indexLe_of_mem_image_normalizedPoincare\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.Data.indexLe_of_mem_image_normalizedPoincare : ∀ {P : New.Parameters} (D : New.Data P) (s : D.chosenGL) {n : ℕ}\n  {y : Fin n → ↥D.targetForms},\n  (∀ (i : Fin n), y i ∈ ⇑(D.normalizedPoincare s) '' D.integralRamified) →\n    D.targetLattice.IndexLe y (↑(Module.finrank ℂ ↥D.ramifiedSourceForms) * (2 * D.errorUnit))\n'New.Data.indexLe_of_mem_image_normalizedPoincare' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:38:54.167933+00:00"
+    },
+    "spanning": {
+      "declaration": "New.Data.exists_le_finrank_iSup_range_normalizedPoincare",
+      "module": "New.Reduction.ShortAndEnough",
+      "source": "import New.Reduction.ShortAndEnough\n\n#check @New.Data.exists_le_finrank_iSup_range_normalizedPoincare\n#print axioms New.Data.exists_le_finrank_iSup_range_normalizedPoincare\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.Data.exists_le_finrank_iSup_range_normalizedPoincare : ∀ {P : New.Parameters} (D : New.Data P),\n  ∃ t,\n    ↑t.card * ↑(Module.finrank ℂ ↥D.ramifiedSourceForms) ≤ 5 * ↑D.targetDim * Real.log (1 + 2 * D.b ^ 2) ∧\n      (1 - 4 / D.b ^ 2) * ↑D.targetDim ≤ ↑(Module.finrank ℂ ↥(⨆ s ∈ t, (D.normalizedPoincare s).range))\n'New.Data.exists_le_finrank_iSup_range_normalizedPoincare' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:39:21.453022+00:00"
+    },
+    "ratio": {
+      "declaration": "New.Data.heightLe_chainDeterminant_one_div",
+      "module": "New.Determinant.Twist.LongForms",
+      "source": "import New.Determinant.Twist.LongForms\n\n#check @New.Data.heightLe_chainDeterminant_one_div\n#print axioms New.Data.heightLe_chainDeterminant_one_div\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.Data.heightLe_chainDeterminant_one_div : ∀ {P : New.Parameters} {D : New.Data P}\n  {θ : New.PrimePadicIso → D.MFoldTwist},\n  D.HasSmallRatios θ →\n    (∀ j ∈ Finset.Icc 1 D.m,\n        New.HeightLe (↑D.targetDim * (↑D.f * ↑D.a * D.logB ^ 4 / ↑D.m - ↑D.k * D.directionAmount)) fun ι =>\n          D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j) →\n      New.HeightLe (↑D.targetDim * (D.b + ↑D.f * ↑D.a * D.logB ^ 4 - D.mainAmount)) fun ι =>\n        D.chainDeterminant 1 / D.chainDeterminant (θ ι)\n'New.Data.heightLe_chainDeterminant_one_div' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:39:48.615286+00:00"
+    },
+    "single-lift": {
+      "declaration": "New.Data.exists_hasSmallRatios_heightLe_liftDeterminant_div",
+      "module": "New.Determinant.Twist.LongForms",
+      "source": "import New.Determinant.Twist.LongForms\n\n#check @New.Data.exists_hasSmallRatios_heightLe_liftDeterminant_div\n#print axioms New.Data.exists_hasSmallRatios_heightLe_liftDeterminant_div\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.Data.exists_hasSmallRatios_heightLe_liftDeterminant_div : ∀ {P : New.Parameters} (D : New.Data P),\n  ∃ θ,\n    D.HasSmallRatios θ ∧\n      ∀ j ∈ Finset.Icc 1 D.m,\n        New.HeightLe (↑D.targetDim * (↑D.f * ↑D.a * D.logB ^ 4 / ↑D.m - ↑D.k * D.directionAmount)) fun ι =>\n          D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j\n'New.Data.exists_hasSmallRatios_heightLe_liftDeterminant_div' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:40:16.349549+00:00"
+    },
+    "chain-ratio": {
+      "declaration": "New.Data.exists_chainDeterminant_one_div_eq",
+      "module": "New.Determinant.Twist.LongForms",
+      "source": "import New.Determinant.Twist.LongForms\n\n#check @New.Data.exists_chainDeterminant_one_div_eq\n#print axioms New.Data.exists_chainDeterminant_one_div_eq\n",
+      "status": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "exitCode": 0,
+      "log": "@New.Data.exists_chainDeterminant_one_div_eq : ∀ {P : New.Parameters} (D : New.Data P),\n  ∃ e,\n    ∀ (ϑ : D.MFoldTwist),\n      D.chainDeterminant 1 / D.chainDeterminant ϑ =\n        (↑(↑ϑ.normQ ^ (↑e / 2) * ∏ i ∈ Finset.Ioc 0 D.m, ∏ j ∈ Finset.Ioc i D.m, D.quotientRatio i j ϑ))⁻¹ ^\n            D.targetDim *\n          ∏ j ∈ Finset.Icc 1 D.m, D.liftDeterminant 1 j / D.liftDeterminant ϑ j\n'New.Data.exists_chainDeterminant_one_div_eq' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "checkedAt": "2026-11-30T22:40:43.497922+00:00"
+    }
+  }
+}

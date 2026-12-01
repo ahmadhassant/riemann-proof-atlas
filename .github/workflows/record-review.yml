@@ -1,0 +1,78 @@
+name: Record review
+
+# Turns a Review issue into reviews/issue-<n>.json, republishes the site, and closes the issue.
+# A maintainer who labels a review issue `rejected` removes its record again.
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+concurrency:
+  group: review-register
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+jobs:
+  record:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'review') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'rejected')
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Write or remove the record
+        id: record
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_USER: ${{ github.event.issue.user.login }}
+          ISSUE_CREATED: ${{ github.event.issue.created_at }}
+          REJECTED: ${{ contains(github.event.issue.labels.*.name, 'rejected') }}
+        run: |
+          if [ "$REJECTED" = "true" ]; then
+            python scripts/reviews.py remove "$ISSUE_NUMBER"
+          else
+            python scripts/reviews.py record
+          fi
+      - name: Commit
+        id: commit
+        run: |
+          git config user.name "atlas-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reviews dist/reviews.json
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Record review from #${{ github.event.issue.number }}"
+          for i in 1 2 3 4; do git pull --rebase && git push && break; sleep $((i * 5)); done
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Reply on the issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ERRORS: ${{ steps.record.outputs.errors }}
+          N: ${{ github.event.issue.number }}
+        run: |
+          if [ -n "$ERRORS" ]; then
+            gh issue comment "$N" --body "The review could not be recorded yet:
+          $ERRORS
+
+          Edit the issue to fix this, and it will be recorded automatically."
+          elif [ "${{ contains(github.event.issue.labels.*.name, 'rejected') }}" = "true" ]; then
+            gh issue comment "$N" --body "A maintainer marked this review as rejected, so it was removed from the register."
+          elif [ "${{ steps.record.outcome }}" = "success" ] && [ "${{ github.event.issue.state }}" = "open" ]; then
+            gh issue comment "$N" --body "Recorded in \`reviews/issue-$N.json\`. Thank you. It will appear on the atlas within a few minutes."
+            gh issue close "$N" --reason completed
+          fi
+
+  deploy:
+    needs: record
+    if: needs.record.outputs.changed == 'true'
+    uses: ./.github/workflows/pages.yml

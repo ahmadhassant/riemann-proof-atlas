@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 import re
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parent.parent
 src = root.parent / 'grh-lean' / 'grh' / 'src'
 revision = '72fead102f663d5c7a407964a13dc0cf9d977207'
 nodes = [

@@ -1,0 +1,4 @@
+data/depgraph.jsonl
+data/declarations.json
+dist/server/
+__pycache__/

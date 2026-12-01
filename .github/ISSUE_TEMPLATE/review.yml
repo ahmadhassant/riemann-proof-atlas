@@ -1,0 +1,49 @@
+name: Review
+description: Record your review of one proof step or one file of the Lean proof.
+title: "Review: "
+labels: ["review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reviewing. Open this form from the atlas page of the step or file you checked, so the target is filled in.
+        Your GitHub account is recorded as the reviewer. A bot saves the review as JSON in this repository and closes the issue.
+        Comment on the issue or open a new one if you need to change it.
+  - type: input
+    id: target
+    attributes:
+      label: What you reviewed
+      description: A proof step id (such as `rh` or `long`) or a file of the proof (such as `New.Reduction.MainInequality`).
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Review type
+      options:
+        - "Approve: I checked it and it is correct"
+        - Report a gap or error
+        - Resolve a reported gap
+        - Approve the map entry (round 1, proof steps only)
+        - Final coverage audit (round 3, root only)
+    validations:
+      required: true
+  - type: input
+    id: resolves
+    attributes:
+      label: Gap being resolved
+      description: Only for a resolution. The issue number of the gap, such as 42.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes and evidence
+      description: What you checked, the exact assumptions used from other steps or files, and any concerns. Markdown and LaTeX are fine.
+    validations:
+      required: true
+  - type: checkboxes
+    id: license
+    attributes:
+      label: License
+      options:
+        - label: I agree that this review is published under CC BY 4.0 and may be cited, with my name, in papers about the atlas.
+          required: true

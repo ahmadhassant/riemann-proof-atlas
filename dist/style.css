@@ -16,3 +16,11 @@ label[hidden]{display:none}details{margin:8px 0}summary{cursor:pointer;font-weig
 .tree-legend{display:flex;flex-wrap:wrap;gap:5px 12px;margin:14px 0 18px;font-size:.75rem}
 .tree-legend span{border-left:3px solid var(--branch-color,#65736d);padding-left:6px}
 @media(max-width:700px){aside #tree{max-height:350px}}
+#tree .unit,.units .unit{list-style:none;--branch-color:#65736d}
+.units{list-style:none;padding-left:0}
+.units a{display:block;padding:4px 8px;border-left:3px solid var(--branch-color);text-decoration:none;color:#24382f;margin-bottom:3px}
+.unit[data-status="partial"]{--branch-color:#205d9a}.unit[data-status="gap"]{--branch-color:#a62532}.unit[data-status="covered"]{--branch-color:#17634b}
+.unit code{font-size:.8rem}
+.tree-legend [data-status="waiting"]{--branch-color:#65736d}
+.progress{height:10px;background:#dfe4da;border-radius:5px;overflow:hidden}.progress span{display:block;height:100%;background:#17634b}
+.button{display:inline-block;background:#183a30;color:#fffdf6;padding:8px 16px;border-radius:5px;text-decoration:none;margin-top:8px}
