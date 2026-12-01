@@ -1,19 +1,24 @@
-name: Validate reviews
+name: Tests
 
-# Checks reviews contributed by pull request.
 on:
   pull_request:
-    paths: ['reviews/**', 'scripts/reviews.py', 'dist/**']
+  push:
+    paths-ignore: ['reviews/**']
 
 permissions:
   contents: read
+  issues: read
 
 jobs:
-  validate:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python scripts/reviews.py collect
+      - run: python -m unittest discover -s tests -v
+      - name: Validate the register against GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/reviews.py collect --verify --strict

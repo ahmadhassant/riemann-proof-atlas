@@ -1,14 +1,30 @@
+"""Package the atlas as the private Sites worker (dist/server/index.js).
+
+Serves the same static frontend as GitHub Pages. config.js, units.json, reviews.json and
+build-report.json are generated or copied here, because the frontend needs all of them.
+Pass --repo owner/name to point the review buttons at the GitHub repository; without it the
+buttons say that reviews open once the atlas is published.
+"""
 from pathlib import Path
 from hashlib import sha256
 import json
+import sys
 
 root = Path(__file__).resolve().parent.parent
 dist = root / 'dist'
 server = dist / 'server'
 server.mkdir(exist_ok=True)
+sys.path.insert(0, str(root / 'scripts'))
+import reviews  # noqa: E402
+repo = sys.argv[sys.argv.index('--repo') + 1] if '--repo' in sys.argv else None
+register = reviews.collect(out=server / 'reviews.json')
 assets = {}
-for name, mime in [('index.html','text/html'),('style.css','text/css'),('app.js','text/javascript'),('proof.js','text/javascript')]:
+for name, mime in [('index.html','text/html'),('style.css','text/css'),('app.js','text/javascript'),('proof.js','text/javascript'),
+                   ('units.json','application/json')]:
     assets['/' if name == 'index.html' else '/' + name] = dict(body=(dist/name).read_text(encoding='utf-8'), type=mime+'; charset=utf-8')
+assets['/config.js'] = dict(body='const atlasConfig = ' + json.dumps({'repo': repo}) + ';\n', type='text/javascript; charset=utf-8')
+assets['/reviews.json'] = dict(body=(server / 'reviews.json').read_text(encoding='utf-8'), type='application/json; charset=utf-8')
+assets['/build-report.json'] = dict(body=(root / 'data' / 'build-report.json').read_text(encoding='utf-8'), type='application/json; charset=utf-8')
 proof = json.loads(assets['/proof.js']['body'].split(' = ',1)[1].strip().removesuffix(';'))
 evidence = dist / 'lean-evidence.json'
 if evidence.exists():

@@ -1,14 +1,15 @@
 name: Record review
 
-# Turns a Review issue into reviews/issue-<n>.json, republishes the site, and closes the issue.
-# A maintainer who labels a review issue `rejected` removes its record again.
+# Turns a Review issue into reviews/issue-<n>.json and closes the issue once the file is on
+# the default branch. A maintainer who labels a review issue `rejected` removes its record.
+#
+# No concurrency group: GitHub keeps at most one pending run per group and cancels the rest,
+# which would drop reviews submitted close together. Runs are safe in parallel instead: each
+# writes only its own file, so `git pull --rebase` never conflicts, and the push is retried.
+# The register (dist/reviews.json) is not committed; the Pages build derives it from reviews/.
 on:
   issues:
     types: [opened, edited, labeled]
-
-concurrency:
-  group: review-register
-  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -26,6 +27,8 @@ jobs:
       changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -43,31 +46,42 @@ jobs:
           else
             python scripts/reviews.py record
           fi
-      - name: Commit
+      - name: Commit and push
         id: commit
         run: |
           git config user.name "atlas-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reviews dist/reviews.json
-          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git add -A reviews
+          if git diff --cached --quiet; then
+            # Nothing new: the file on the default branch already matches this issue.
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           git commit -m "Record review from #${{ github.event.issue.number }}"
-          for i in 1 2 3 4; do git pull --rebase && git push && break; sleep $((i * 5)); done
+          bash scripts/push_with_retry.sh 5
           echo "changed=true" >> "$GITHUB_OUTPUT"
       - name: Reply on the issue
-        if: always()
+        if: always() && steps.record.outcome != 'skipped'
         env:
           GH_TOKEN: ${{ github.token }}
           ERRORS: ${{ steps.record.outputs.errors }}
           N: ${{ github.event.issue.number }}
+          RECORD: ${{ steps.record.outcome }}
+          SAVED: ${{ steps.commit.outcome }}
+          REJECTED: ${{ contains(github.event.issue.labels.*.name, 'rejected') }}
+          STATE: ${{ github.event.issue.state }}
         run: |
-          if [ -n "$ERRORS" ]; then
-            gh issue comment "$N" --body "The review could not be recorded yet:
-          $ERRORS
+          if [ "$RECORD" != "success" ]; then
+            gh issue comment "$N" --body "The review could not be recorded:
+          ${ERRORS:-an internal error occurred; a maintainer has been notified by the failed run.}
 
-          Edit the issue to fix this, and it will be recorded automatically."
-          elif [ "${{ contains(github.event.issue.labels.*.name, 'rejected') }}" = "true" ]; then
+          Edit the issue to fix this, and it will be checked again."
+          elif [ "$SAVED" != "success" ]; then
+            gh issue comment "$N" --body "The review was checked but could not be saved to the repository. It is not recorded yet. A maintainer will re-run the job."
+            exit 1
+          elif [ "$REJECTED" = "true" ]; then
             gh issue comment "$N" --body "A maintainer marked this review as rejected, so it was removed from the register."
-          elif [ "${{ steps.record.outcome }}" = "success" ] && [ "${{ github.event.issue.state }}" = "open" ]; then
+          elif [ "$STATE" = "open" ]; then
             gh issue comment "$N" --body "Recorded in \`reviews/issue-$N.json\`. Thank you. It will appear on the atlas within a few minutes."
             gh issue close "$N" --reason completed
           fi

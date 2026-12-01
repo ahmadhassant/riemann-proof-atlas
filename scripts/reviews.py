@@ -1,24 +1,37 @@
-"""Review register: record a review from a GitHub issue form, validate all records, and
-publish them as one file for the site.
+"""Review register: record a review from a GitHub issue form, validate the register, compute
+coverage, and publish both as dist/reviews.json for the site.
 
-  python scripts/reviews.py record   # from the GitHub Action: reads ISSUE_* environment variables
-  python scripts/reviews.py collect  # validates reviews/*.json and writes dist/reviews.json
-  python scripts/reviews.py remove N # drops the record made from issue N (a rejected review)
+  python scripts/reviews.py record             # GitHub Action: reads the ISSUE_* environment
+  python scripts/reviews.py collect [--verify] # validate reviews/*.json, write dist/reviews.json
+  python scripts/reviews.py remove N           # drop the record made from issue N (rejected)
 
-Each review is one file, reviews/issue-<number>.json, so contributions never conflict.
-Reviews may also be added by pull request; `collect` then validates them in CI.
+Every review comes from a GitHub issue and is stored as reviews/issue-<n>.json, so concurrent
+reviews never touch the same file. `--verify` asks the GitHub API (through `gh`) that issue n
+exists, carries the `review` label, is not `rejected`, and was opened by the recorded reviewer;
+the published register is always built with it. Coverage is computed here, not in the browser,
+so the rules below are the only place where "verified" is decided:
+
+* a review unit (file) or proof step is verified after REQUIRED_APPROVALS approvals by
+  different reviewers and no open gap on it;
+* a gap is open until a resolution names it and has the same target;
+* a proof step is verified when it is, every file its Lean declaration reaches in the compiled
+  dependency graph is, and every sub-step joined to it by a Lean dependency path is.
+  Reading-map links without such a path are exposition links and do not count;
+* the final audit is accepted only on `rh`, and only once `rh` is verified without it.
 """
+from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 import json
 import os
 import re
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-REVIEWS = ROOT / 'reviews'
 REVISION = '72fead102f663d5c7a407964a13dc0cf9d977207'
-REQUIRED_APPROVALS = 2          # independent reviewers needed before a unit counts as verified
+REQUIRED_APPROVALS = 2
+LICENSE = 'CC-BY-4.0'
 KINDS = {
     'Approve: I checked it and it is correct': 'approve',
     'Report a gap or error': 'gap',
@@ -30,85 +43,218 @@ FIELDS = {'target': 'What you reviewed', 'kind': 'Review type', 'resolves': 'Gap
           'notes': 'Notes and evidence', 'license': 'License'}
 
 
-def targets():
-    proof = json.loads((ROOT / 'dist' / 'proof.js').read_text(encoding='utf-8').split(' = ', 1)[1].strip().removesuffix(';'))
-    units = json.loads((ROOT / 'dist' / 'units.json').read_text(encoding='utf-8'))['units']
-    return {n['id'] for n in proof} | {u['id'] for u in units} | {'library'}
+def load_atlas(root=ROOT):
+    proof = json.loads((root / 'dist' / 'proof.js').read_text(encoding='utf-8').split(' = ', 1)[1].strip().removesuffix(';'))
+    units = json.loads((root / 'dist' / 'units.json').read_text(encoding='utf-8'))
+    return proof, units
 
 
-def validate(record, known):
-    errors = []
-    if record.get('target') not in known:
-        errors.append(f"unknown target {record.get('target')!r}: use a step id such as `rh` or a file such as `New.Main`")
-    if record.get('kind') not in set(KINDS.values()):
-        errors.append('unknown review type')
-    if record.get('kind') == 'resolution' and not re.fullmatch(r'issue-\d+', record.get('resolves') or ''):
-        errors.append('a resolution must name the gap it resolves, as issue-<number>')
-    if record.get('kind') == 'audit' and record.get('target') != 'rh':
-        errors.append('the final audit is recorded on `rh` only')
-    if not (record.get('reviewer') or '').strip():
-        errors.append('missing reviewer')
-    if not (record.get('notes') or '').strip() or len(record['notes']) > 20000:
-        errors.append('notes are required (at most 20,000 characters)')
-    return errors
+class Register:
+    def __init__(self, proof, units):
+        self.proof = {n['id']: n for n in proof}
+        self.steps = units['steps']
+        self.units = [u['id'] for u in units['units']]
+        self.shared = [u['id'] for u in units['units'] if u['primaryStep'] == 'shared']
+        self.targets = set(self.proof) | set(self.units)
+
+    # -- single-record checks ------------------------------------------------------------
+    def check(self, r):
+        errors = []
+        if not re.fullmatch(r'issue-\d+', str(r.get('id'))) or r.get('issue') != int(str(r['id'])[6:] or 0):
+            errors.append('every review must come from a GitHub issue: id must be issue-<n> and match `issue`')
+        if r.get('revision') != REVISION:
+            errors.append('review is for another proof revision')
+        if r.get('target') not in self.targets:
+            errors.append(f"unknown target {r.get('target')!r}: use a step id such as `rh` or a file such as `New.Main`")
+        kind = r.get('kind')
+        if kind not in set(KINDS.values()):
+            errors.append('unknown review type')
+        if kind == 'map' and self.proof.get(r.get('target'), {}).get('round') != 1:
+            errors.append('map approvals are for round-1 proof steps only')
+        if kind == 'audit' and r.get('target') != 'rh':
+            errors.append('the final audit is recorded on `rh` only')
+        if kind == 'resolution' and not re.fullmatch(r'issue-\d+', str(r.get('resolves') or '')):
+            errors.append('a resolution must name the gap it resolves, as an issue number')
+        if kind != 'resolution' and r.get('resolves'):
+            errors.append('only a resolution may name a gap')
+        if not re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})', str(r.get('reviewer') or '')):
+            errors.append('reviewer must be a GitHub login')
+        if not str(r.get('notes') or '').strip() or len(r['notes']) > 20000:
+            errors.append('notes are required (at most 20,000 characters)')
+        if r.get('license') != LICENSE:
+            errors.append('the reviewer must agree to publication under CC BY 4.0')
+        return errors
+
+    # -- coverage ------------------------------------------------------------------------
+    def coverage(self, records):
+        by_id = {r['id']: r for r in records}
+        resolved = {r['resolves'] for r in records if r['kind'] == 'resolution'
+                    and by_id.get(r['resolves'], {}).get('kind') == 'gap'
+                    and by_id[r['resolves']]['target'] == r['target']}
+        open_gaps = [r['id'] for r in records if r['kind'] == 'gap' and r['id'] not in resolved]
+        gap_targets = {by_id[g]['target'] for g in open_gaps}
+        approvers = defaultdict(set)
+        for r in records:
+            if r['kind'] == 'approve':
+                approvers[r['target']].add(r['reviewer'].lower())
+        touched = {r['target'] for r in records}
+
+        def own(t):
+            if t in gap_targets:
+                return 'gap'
+            if len(approvers[t]) >= REQUIRED_APPROVALS:
+                return 'covered'
+            return 'partial' if t in touched else 'waiting'
+
+        def combine(values):
+            values = list(values)
+            if 'gap' in values:
+                return 'gap'
+            if all(v == 'covered' for v in values):
+                return 'covered'
+            return 'partial' if any(v != 'waiting' for v in values) else 'waiting'
+
+        unit_status = {u: own(u) for u in self.units}
+        step_status = {}
+
+        def visit(k):
+            if k not in step_status:
+                lean_children = [c for c, ok in self.steps[k]['deps'].items() if ok]
+                step_status[k] = combine([own(k), *(unit_status[f] for f in self.steps[k]['files']),
+                                          *(visit(c) for c in lean_children)])
+            return step_status[k]
+
+        for k in self.proof:
+            visit(k)
+        return dict(units=unit_status, steps=step_status,
+                    library=combine(unit_status[u] for u in self.shared),
+                    openGaps=open_gaps, approvals={t: len(a) for t, a in approvers.items()})
+
+    # -- whole register ------------------------------------------------------------------
+    def validate(self, records):
+        """Return (accepted records, {id: errors}). Records are checked in creation order."""
+        accepted, rejected = [], {}
+        records = sorted(records, key=lambda r: (str(r.get('created')), str(r.get('id'))))
+        for r in records:
+            errors = self.check(r)
+            if not errors and r['kind'] == 'resolution':
+                gap = next((g for g in accepted if g['id'] == r['resolves']), None)
+                if gap is None or gap['kind'] != 'gap':
+                    errors.append(f"{r['resolves']} is not a recorded gap")
+                elif gap['target'] != r['target']:
+                    errors.append(f"{r['resolves']} is a gap on {gap['target']}, not on {r['target']}")
+            if not errors and r['kind'] == 'audit' and self.coverage(accepted)['steps']['rh'] != 'covered':
+                errors.append('the final audit is premature: the proof is not yet fully verified')
+            if errors:
+                rejected[r.get('id', '?')] = errors
+            else:
+                accepted.append(r)
+        return accepted, rejected
+
+
+def verify_identities(records, fetch):
+    """fetch(n) -> {'user': login, 'labels': [...]} for issue n, or None if it does not exist."""
+    problems = {}
+    for r in records:
+        issue = fetch(r['issue'])
+        if issue is None:
+            problems[r['id']] = ['source issue not found']
+        elif issue['user'].lower() != r['reviewer'].lower():
+            problems[r['id']] = [f"issue #{r['issue']} was opened by {issue['user']}, not {r['reviewer']}"]
+        elif 'review' not in issue['labels'] or 'rejected' in issue['labels']:
+            problems[r['id']] = [f"issue #{r['issue']} is not an accepted review issue"]
+    return problems
+
+
+def github_fetch(repo):
+    def fetch(number):
+        result = subprocess.run(['gh', 'api', f'repos/{repo}/issues/{number}'], capture_output=True, text=True)
+        if result.returncode != 0:
+            if 'Not Found' in result.stdout + result.stderr:
+                return None
+            raise RuntimeError(f'GitHub API failed for issue {number}: {result.stderr.strip()}')
+        data = json.loads(result.stdout)
+        if 'pull_request' in data:
+            return None
+        return dict(user=data['user']['login'], labels=[l['name'] for l in data['labels']])
+    return fetch
 
 
 def parse_form(body):
     """GitHub issue forms render as '### <label>\\n\\n<value>' sections."""
     sections = dict(re.findall(r'^### (.+?)\s*\n(.*?)(?=^### |\Z)', body or '', re.M | re.S))
-    value = lambda label: (sections.get(label) or '').strip()
-    clean = lambda text: '' if text == '_No response_' else text
-    return {key: clean(value(label)) for key, label in FIELDS.items()}
+    clean = lambda text: '' if text.strip() == '_No response_' else text.strip()
+    return {key: clean(sections.get(label) or '') for key, label in FIELDS.items()}
 
 
-def record():
-    number = int(os.environ['ISSUE_NUMBER'])
-    form = parse_form(os.environ.get('ISSUE_BODY', ''))
-    resolves = form['resolves'].lstrip('#')
-    item = dict(id=f'issue-{number}', revision=REVISION, target=form['target'].strip('` '),
+def record_from_issue(number, body, user, created):
+    form = parse_form(body)
+    resolves = form['resolves'].lstrip('#').strip()
+    return dict(id=f'issue-{number}', revision=REVISION, target=form['target'].strip('` '),
                 kind=KINDS.get(form['kind'], form['kind']),
                 resolves=f'issue-{resolves}' if resolves.isdigit() else (resolves or None),
-                reviewer=os.environ['ISSUE_USER'], notes=form['notes'], issue=number,
-                created=os.environ.get('ISSUE_CREATED') or datetime.now(timezone.utc).isoformat())
-    errors = validate(item, targets())
-    out = Path(os.environ.get('GITHUB_OUTPUT', os.devnull))
-    if errors:
-        with out.open('a', encoding='utf-8') as f:
-            f.write('errors<<EOF\n' + '\n'.join('- ' + e for e in errors) + '\nEOF\n')
-        print('\n'.join(errors))
-        return 1
-    REVIEWS.mkdir(exist_ok=True)
-    (REVIEWS / f'issue-{number}.json').write_text(json.dumps(item, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    return collect()
+                reviewer=user, notes=form['notes'], issue=number,
+                license=LICENSE if re.search(r'^- \[[xX]\]', form['license'], re.M) else None,
+                created=created or datetime.now(timezone.utc).isoformat())
 
 
-def collect():
-    known = targets()
-    records, failed = [], False
-    for path in sorted(REVIEWS.glob('*.json')):
-        item = json.loads(path.read_text(encoding='utf-8'))
-        errors = validate(item, known)
-        if item.get('revision') != REVISION:
-            errors.append('review is for another proof revision')
-        if path.stem != item.get('id'):
-            errors.append('file name must match the record id')
-        if errors:
-            failed = True
-            print(f'{path.name}: ' + '; '.join(errors))
+def read_records(directory):
+    return [json.loads(p.read_text(encoding='utf-8')) for p in sorted(Path(directory).glob('issue-*.json'))]
+
+
+def collect(root=ROOT, fetch=None, out=None):
+    register = Register(*load_atlas(root))
+    problems, records = {}, []
+    for path in sorted((root / 'reviews').glob('*.json')):
+        r = json.loads(path.read_text(encoding='utf-8'))
+        if not re.fullmatch(r'issue-\d+', path.stem) or r.get('id') != path.stem:
+            problems[path.name] = ['review files must be named issue-<n>.json after their record id']
         else:
-            records.append(item)
-    records.sort(key=lambda r: (r['created'], r['id']))
-    (ROOT / 'dist' / 'reviews.json').write_text(json.dumps(dict(revision=REVISION, requiredApprovals=REQUIRED_APPROVALS,
-        records=records), ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    print(f'{len(records)} reviews collected')
-    return int(failed)
+            records.append(r)
+    if fetch:
+        problems.update(verify_identities([r for r in records if re.fullmatch(r'issue-\d+', str(r.get('id')))
+                                           and isinstance(r.get('issue'), int)], fetch))
+    accepted, rejected = register.validate([r for r in records if r.get('id') not in problems])
+    problems.update(rejected)
+    report = dict(revision=REVISION, requiredApprovals=REQUIRED_APPROVALS, identitiesVerified=bool(fetch),
+                  records=accepted, rejected=problems, coverage=register.coverage(accepted))
+    (out or root / 'dist' / 'reviews.json').write_text(json.dumps(report, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    for key, errors in problems.items():
+        print(f'{key}: ' + '; '.join(errors))
+    print(f'{len(accepted)} reviews accepted, {len(problems)} rejected')
+    return report
 
 
-def remove(number):
-    (REVIEWS / f'issue-{number}.json').unlink(missing_ok=True)
-    return collect()
+def main(argv):
+    command = argv[1] if len(argv) > 1 else 'collect'
+    if command == 'record':
+        number = int(os.environ['ISSUE_NUMBER'])
+        item = record_from_issue(number, os.environ.get('ISSUE_BODY', ''), os.environ['ISSUE_USER'], os.environ.get('ISSUE_CREATED'))
+        register = Register(*load_atlas())
+        errors = register.check(item)
+        if not errors:
+            others = [r for r in read_records(ROOT / 'reviews') if r.get('id') != item['id']]
+            accepted, rejected = register.validate(others + [item])
+            errors = rejected.get(item['id'], [])
+        if errors:
+            with Path(os.environ.get('GITHUB_OUTPUT', os.devnull)).open('a', encoding='utf-8') as f:
+                f.write('errors<<EOF\n' + '\n'.join('- ' + e for e in errors) + '\nEOF\n')
+            print('\n'.join(errors))
+            return 1
+        (ROOT / 'reviews').mkdir(exist_ok=True)
+        (ROOT / 'reviews' / f'issue-{number}.json').write_text(json.dumps(item, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        return 0
+    if command == 'remove':
+        (ROOT / 'reviews' / f'issue-{int(argv[2])}.json').unlink(missing_ok=True)
+        return 0
+    verify = '--verify' in argv
+    repo = os.environ.get('GITHUB_REPOSITORY')
+    if verify and not repo:
+        print('--verify needs GITHUB_REPOSITORY')
+        return 2
+    report = collect(fetch=github_fetch(repo) if verify else None)
+    return 1 if '--strict' in argv and report['rejected'] else 0
 
 
 if __name__ == '__main__':
-    command = sys.argv[1] if len(sys.argv) > 1 else 'collect'
-    raise SystemExit(record() if command == 'record' else remove(int(sys.argv[2])) if command == 'remove' else collect())
+    raise SystemExit(main(sys.argv))

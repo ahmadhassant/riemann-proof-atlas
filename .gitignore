@@ -2,3 +2,6 @@ data/depgraph.jsonl
 data/declarations.json
 dist/server/
 __pycache__/
+site/
+dist/config.js
+dist/reviews.json

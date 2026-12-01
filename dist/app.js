@@ -5,8 +5,8 @@
 const steps = new Map(proof.map(n => [n.id, n]));
 const view = document.querySelector('#step');
 const search = document.querySelector('#search');
-const repo = atlasConfig.repo;
-let units = new Map(), unitList = [], summary = {}, register = {records: [], requiredApprovals: 2};
+const repo = (typeof atlasConfig === 'object' && /^[\w.-]+\/[\w.-]+$/.test(atlasConfig.repo) && !atlasConfig.repo.startsWith('OWNER/')) ? atlasConfig.repo : null;
+let units = new Map(), unitList = [], summary = {}, register = {records: [], requiredApprovals: 2, coverage: null};
 let leanEvidence, buildReport;
 
 const labels = {waiting: 'Awaiting review', partial: 'Review recorded', gap: 'Open gap', covered: 'Verified'};
@@ -26,42 +26,19 @@ const reviewUrl = target => `https://github.com/${repo}/issues/new?template=revi
 const folderOf = id => id.split('.').slice(0, 2).join('.');
 
 // ---- Coverage -------------------------------------------------------------------------
+// Coverage is computed by scripts/reviews.py and shipped in reviews.json; the site only shows it.
+const empty = {units: {}, steps: {}, library: 'waiting', openGaps: [], approvals: {}};
+let stepMeta = {};
 function coverage() {
-  const records = register.records;
-  const resolved = new Set(records.filter(r => r.kind === 'resolution').map(r => r.resolves));
-  const openGaps = records.filter(r => r.kind === 'gap' && !resolved.has(r.id));
-  const gapTargets = new Set(openGaps.map(r => r.target));
-  const approvals = new Map();
-  for (const r of records.filter(r => r.kind === 'approve')) {
-    if (!approvals.has(r.target)) approvals.set(r.target, new Set());
-    approvals.get(r.target).add(r.reviewer.toLowerCase());
-  }
-  const reviewed = new Set(records.map(r => r.target));
-  const own = id => gapTargets.has(id) ? 'gap'
-    : (approvals.get(id)?.size || 0) >= register.requiredApprovals ? 'covered'
-    : reviewed.has(id) ? 'partial' : 'waiting';
-  const combine = values => values.includes('gap') ? 'gap'
-    : values.every(v => v === 'covered') ? 'covered'
-    : values.some(v => v !== 'waiting') ? 'partial' : 'waiting';
-  const unitStatus = new Map(unitList.map(u => [u.id, own(u.id)]));
+  const c = register.coverage || empty;
   const byStep = new Map();
   for (const u of unitList) {
-    if (!byStep.has(u.step)) byStep.set(u.step, []);
-    byStep.get(u.step).push(u.id);
+    if (!byStep.has(u.primaryStep)) byStep.set(u.primaryStep, []);
+    byStep.get(u.primaryStep).push(u.id);
   }
-  const library = combine((byStep.get('shared') || []).map(id => unitStatus.get(id)));
-  const stepStatus = new Map();
-  const visit = id => {
-    if (stepStatus.has(id)) return stepStatus.get(id);
-    const values = [own(id), ...(byStep.get(id) || []).map(u => unitStatus.get(u)), ...steps.get(id).deps.map(visit)];
-    if (id === 'rh') values.push(library);
-    const value = combine(values);
-    stepStatus.set(id, value);
-    return value;
-  };
-  visit('rh');
-  for (const id of steps.keys()) visit(id);
-  return {openGaps, unitStatus, stepStatus, byStep, library, approvals};
+  return {openGaps: register.records.filter(r => c.openGaps.includes(r.id)),
+    unitStatus: new Map(Object.entries(c.units)), stepStatus: new Map(Object.entries(c.steps)),
+    byStep, library: c.library, approvals: c.approvals};
 }
 let cov = coverage();
 
@@ -127,8 +104,11 @@ function dashboard() {
       `${covered} of ${unitList.length} files verified (${lines('covered').toLocaleString()} of ${total.toLocaleString()} lines). ` +
       `${count('partial')} with a review in progress. ${cov.openGaps.length} open gaps. ` +
       `A file is verified after ${register.requiredApprovals} independent approvals and no open gap.`}),
+    register.identitiesVerified ? null : el('p', {className: 'small', textContent: 'Local preview: reviewer identities have not been checked against GitHub.'}),
     el('p', {className: 'small'}, `${register.records.length} reviews recorded · `, el('a', {href: 'reviews.json', textContent: 'download the register (JSON)'})));
 }
+
+const show = (...items) => view.replaceChildren(...items.filter(x => x !== null && x !== undefined && x !== ''));
 
 // ---- Pages ----------------------------------------------------------------------------
 function records(target) {
@@ -142,6 +122,7 @@ function records(target) {
     el('p', {textContent: r.notes}))));
 }
 function reviewButton(target, text) {
+  if (!repo) return el('p', {className: 'note', textContent: 'Reviews open once the atlas is published on GitHub.'});
   return el('p', {}, el('a', {className: 'button', href: reviewUrl(target), target: '_blank', rel: 'noopener', textContent: text}),
     el('span', {className: 'small', textContent: ' Opens a GitHub issue form. Your account is recorded as the reviewer.'}));
 }
@@ -149,7 +130,11 @@ function renderStep(node) {
   const files = (cov.byStep.get(node.id) || []).map(id => units.get(id)).sort((a, b) => a.id.localeCompare(b.id));
   const lines = files.reduce((a, u) => a + u.lines, 0);
   const evidence = el('section', {id: 'lean-evidence'});
-  view.replaceChildren(
+  const meta = stepMeta[node.id] || {files: [], deps: {}};
+  const exposition = Object.entries(meta.deps).filter(([, ok]) => !ok).map(([c]) => c);
+  const needed = meta.files;
+  const neededLines = needed.reduce((a, id) => a + (units.get(id)?.lines || 0), 0);
+  show(
     el('p', {className: 'small', textContent: `PROOF STEP · ${cov.stepStatus.get(node.id) ? labels[cov.stepStatus.get(node.id)].toUpperCase() : ''}`}),
     el('h2', {textContent: node.title}),
     el('p', {textContent: node.sketch}),
@@ -161,8 +146,11 @@ function renderStep(node) {
     el('h3', {textContent: 'Prerequisite steps'}),
     node.deps.length ? stepList(node.deps, false) : el('p', {className: 'small', textContent: node.id === 'rh' ? '' : 'No further proof steps. The files below and the shared library carry the rest.'}),
     node.id === 'rh' ? el('p', {}, el('a', {href: '#library', textContent: 'Shared library'}), ` · background results used by several steps (${(cov.byStep.get('shared') || []).length} files)`) : null,
-    el('h3', {textContent: `Files used only by this step (${files.length} files, ${lines.toLocaleString()} lines)`}),
-    files.length ? el('p', {className: 'small', textContent: 'Assigned from the Lean dependency graph: these files are reached from this step’s declaration and from no other step independently.'}) : null,
+    exposition.length ? el('p', {className: 'note', textContent: `Exposition link${exposition.length > 1 ? 's' : ''}: ${exposition.map(c => steps.get(c).title).join(', ')}. The compiled Lean graph has no dependency path from this step’s declaration to ${exposition.length > 1 ? 'them' : 'it'}, so ${exposition.length > 1 ? 'they are' : 'it is'} shown for reading only and ${exposition.length > 1 ? 'do' : 'does'} not count toward this step’s coverage.`}) : null,
+    el('h3', {textContent: 'Coverage'}),
+    el('p', {className: 'small', textContent: `This step’s Lean declaration depends on ${needed.length} files (${neededLines.toLocaleString()} lines), shared ones included. It is verified only when it has ${register.requiredApprovals} approvals, all of these files are verified, and so is every sub-step it depends on in Lean.`}),
+    el('h3', {textContent: `Files shown under this step (${files.length} files, ${lines.toLocaleString()} lines)`}),
+    files.length ? el('p', {className: 'small', textContent: 'These files are reached from this step and from no other step independently. The full list of files it depends on is longer.'}) : null,
     files.length ? el('ul', {className: 'units'}, ...files.map(u => unitLink(u.id))) : el('p', {className: 'small', textContent: 'None. This step’s inputs come from its prerequisite steps and the shared library.'}),
     el('h3', {textContent: 'Reviews of this step'}),
     records(node.id),
@@ -171,13 +159,14 @@ function renderStep(node) {
 }
 function renderUnit(id) {
   const u = units.get(id);
-  if (!u) { view.replaceChildren(el('p', {textContent: unitList.length ? 'Unknown file.' : 'Loading…'})); return; }
-  const stepId = u.step === 'shared' ? null : u.step;
-  view.replaceChildren(
+  if (!u) { show(el('p', {textContent: unitList.length ? 'Unknown file.' : 'Loading…'})); return; }
+  const stepId = u.primaryStep === 'shared' ? null : u.primaryStep;
+  show(
     el('p', {className: 'small', textContent: `REVIEW UNIT · ${labels[cov.unitStatus.get(id)].toUpperCase()}`}),
     el('h2', {textContent: u.title || id}),
     el('p', {}, el('code', {textContent: id}), ` · ${u.lines.toLocaleString()} lines · ${u.declarations} declarations used by the proof`),
     el('p', {}, stepId ? 'Serves the step ' : 'Part of the ', stepId ? el('a', {href: '#' + stepId, textContent: steps.get(stepId).title}) : el('a', {href: '#library/' + folderOf(id), textContent: 'shared library'}), '.'),
+    el('p', {className: 'small'}, 'Needed by: ', ...u.reachedBy.flatMap((k, i) => [i ? ', ' : '', el('a', {href: '#' + k, textContent: steps.get(k).title})])),
     el('a', {href: u.source, textContent: 'Open pinned Lean source ↗'}),
     el('p', {className: 'note', textContent: 'Check that each result in this file is proved correctly from the results it uses. Results from other files may be taken as given: they are reviewed in their own units. Library inputs from Mathlib are trusted.'}),
     el('h3', {textContent: `Uses (${u.uses.length} files)`}),
@@ -197,7 +186,7 @@ function renderLibrary(folder) {
     folders.get(f).push(u);
   }
   const groups = [...folders.entries()].sort();
-  view.replaceChildren(
+  show(
     el('p', {className: 'small', textContent: 'SHARED LIBRARY'}),
     el('h2', {textContent: 'Background used by several steps'}),
     el('p', {textContent: `${shared.length} files, ${shared.reduce((a, u) => a + u.lines, 0).toLocaleString()} lines. These are reached from more than one proof step in the dependency graph. Most state results known in the literature that Mathlib lacks.`}),
@@ -209,7 +198,7 @@ function renderLibrary(folder) {
 }
 function renderAbout() {
   const r = buildReport;
-  view.replaceChildren(el('h2', {textContent: 'How the atlas was built'}),
+  show(el('h2', {textContent: 'How the atlas was built'}),
     r ? el('pre', {textContent: JSON.stringify(r, null, 1)}) : el('p', {textContent: 'Loading…'}));
 }
 function renderLeanEvidence(node) {
@@ -241,7 +230,7 @@ search.addEventListener('input', tree);
 window.addEventListener('hashchange', render);
 render();
 Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json')]).then(([u, rv, ev, br]) => {
-  if (u.status === 'fulfilled') { summary = u.value.summary; unitList = u.value.units; units = new Map(unitList.map(x => [x.id, x])); }
+  if (u.status === 'fulfilled') { summary = u.value.summary; stepMeta = u.value.steps; unitList = u.value.units; units = new Map(unitList.map(x => [x.id, x])); }
   if (rv.status === 'fulfilled') register = rv.value;
   leanEvidence = ev.status === 'fulfilled' ? ev.value : {tasks: {}};
   if (br.status === 'fulfilled') buildReport = br.value;
