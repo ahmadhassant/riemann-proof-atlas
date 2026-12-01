@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 import reviews  # noqa: E402
 
-FILES = ['index.html', 'style.css', 'app.js', 'proof.js', 'units.json', 'lean-evidence.json']
+FILES = ['index.html', 'style.css', 'app.js', 'proof.js', 'units.json', 'lean-evidence.json', 'statement.json']
 
 
 def assemble(repo, out, fetch):

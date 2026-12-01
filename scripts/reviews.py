@@ -40,7 +40,8 @@ KINDS = {
     'Final coverage audit (round 3, root only)': 'audit',
 }
 FIELDS = {'target': 'What you reviewed', 'kind': 'Review type', 'resolves': 'Gap being resolved',
-          'notes': 'Notes and evidence', 'license': 'License'}
+          'notes': 'Notes and evidence', 'signature': 'Name and affiliation', 'license': 'License'}
+STATEMENT = 'statement'   # pilot unit: does Mathlib's RiemannHypothesis say classical RH? (signed note)
 
 
 def load_atlas(root=ROOT):
@@ -55,7 +56,7 @@ class Register:
         self.steps = units['steps']
         self.units = [u['id'] for u in units['units']]
         self.shared = [u['id'] for u in units['units'] if u['primaryStep'] == 'shared']
-        self.targets = set(self.proof) | set(self.units)
+        self.targets = set(self.proof) | set(self.units) | {STATEMENT}
 
     # -- single-record checks ------------------------------------------------------------
     def check(self, r):
@@ -83,6 +84,8 @@ class Register:
             errors.append('notes are required (at most 20,000 characters)')
         if r.get('license') != LICENSE:
             errors.append('the reviewer must agree to publication under CC BY 4.0')
+        if r.get('target') == STATEMENT and kind in ('approve', 'gap', 'resolution') and not str(r.get('signature') or '').strip():
+            errors.append('a review of the statement is a signed note: give your name and affiliation')
         return errors
 
     # -- coverage ------------------------------------------------------------------------
@@ -120,13 +123,16 @@ class Register:
         def visit(k):
             if k not in step_status:
                 lean_children = [c for c, ok in self.steps[k]['deps'].items() if ok]
-                step_status[k] = combine([own(k), *(unit_status[f] for f in self.steps[k]['files']),
+                # The root also needs the statement-correspondence unit: RH is only reached if
+                # the formal statement says RH.
+                extra = [own(STATEMENT)] if k == 'rh' else []
+                step_status[k] = combine([own(k), *extra, *(unit_status[f] for f in self.steps[k]['files']),
                                           *(visit(c) for c in lean_children)])
             return step_status[k]
 
         for k in self.proof:
             visit(k)
-        return dict(units=unit_status, steps=step_status,
+        return dict(units=unit_status, steps=step_status, statement=own(STATEMENT),
                     library=combine(unit_status[u] for u in self.shared),
                     openGaps=open_gaps, approvals={t: len(a) for t, a in approvers.items()})
 
@@ -152,7 +158,7 @@ class Register:
         return accepted, rejected
 
 
-SOURCE_FIELDS = ('reviewer', 'target', 'kind', 'resolves', 'notes', 'license', 'created')
+SOURCE_FIELDS = ('reviewer', 'target', 'kind', 'resolves', 'notes', 'signature', 'license', 'created')
 
 
 def accepted_issue(issue):
@@ -248,7 +254,7 @@ def record_from_issue(number, body, user, created):
     return dict(id=f'issue-{number}', revision=REVISION, target=form['target'].strip('` '),
                 kind=KINDS.get(form['kind'], form['kind']),
                 resolves=f'issue-{resolves}' if resolves.isdigit() else (resolves or None),
-                reviewer=user, notes=form['notes'], issue=number,
+                reviewer=user, notes=form['notes'], signature=form['signature'] or None, issue=number,
                 license=LICENSE if re.search(r'^- \[[xX]\]', form['license'], re.M) else None,
                 created=created or datetime.now(timezone.utc).isoformat())
 

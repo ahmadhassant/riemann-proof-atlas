@@ -7,7 +7,7 @@ const view = document.querySelector('#step');
 const search = document.querySelector('#search');
 const repo = (typeof atlasConfig === 'object' && /^[\w.-]+\/[\w.-]+$/.test(atlasConfig.repo) && !atlasConfig.repo.startsWith('OWNER/')) ? atlasConfig.repo : null;
 let units = new Map(), unitList = [], summary = {}, register = {records: [], requiredApprovals: 2, coverage: null};
-let leanEvidence, buildReport;
+let leanEvidence, buildReport, statement;
 
 const labels = {waiting: 'Awaiting review', partial: 'Review recorded', gap: 'Open gap', covered: 'Review threshold met'};
 const route = () => {
@@ -15,6 +15,7 @@ const route = () => {
   if (hash.startsWith('unit/')) return {kind: 'unit', id: hash.slice(5)};
   if (hash.startsWith('library')) return {kind: 'library', id: hash.slice(8)};
   if (hash === 'about') return {kind: 'about'};
+  if (hash === 'statement') return {kind: 'statement'};
   return {kind: 'step', id: steps.has(hash) ? hash : 'rh'};
 };
 const el = (tag, props = {}, ...children) => {
@@ -76,6 +77,10 @@ function tree() {
   const nav = document.querySelector('#tree');
   if (!query) {
     const top = stepList(['rh'], true);
+    const stStatus = register.coverage?.statement || 'waiting';
+    const st = el('li', {className: 'branch'}, el('a', {href: '#statement', textContent: 'Pilot · Does the formal statement say RH?'}, badge(stStatus)));
+    st.dataset.status = stStatus;
+    top.prepend(st);
     const lib = el('li', {className: 'branch'}, el('a', {href: '#library', textContent: `Shared library (${(cov.byStep.get('shared') || []).length} files)`}, badge(cov.library)));
     lib.dataset.status = cov.library;
     top.append(lib);
@@ -116,6 +121,7 @@ function records(target) {
   if (!list.length) return el('p', {textContent: 'No reviews yet. Be the first.'});
   return el('div', {}, ...list.map(r => el('div', {className: 'review'},
     el('p', {className: 'small'}, el('a', {href: `https://github.com/${r.reviewer}`, textContent: '@' + r.reviewer}),
+      r.signature ? ` (${r.signature})` : '',
       ` · ${r.kind}${r.resolves ? ' of ' + r.resolves : ''} · ${r.created.slice(0, 10)} · `,
       el('a', {href: `https://github.com/${repo}/issues/${r.issue}`, textContent: '#' + r.issue}),
       cov.openGaps.some(g => g.id === r.id) ? el('strong', {textContent: ' · open'}) : null),
@@ -196,6 +202,22 @@ function renderLibrary(folder) {
       return d;
     }));
 }
+function renderStatement() {
+  if (!statement) { show(el('p', {textContent: 'Loading…'})); return; }
+  const status = register.coverage?.statement || 'waiting';
+  show(
+    el('p', {className: 'small', textContent: `PILOT REVIEW UNIT · SIGNED NOTE · ${labels[status].toUpperCase()}`}),
+    el('h2', {textContent: statement.title}),
+    el('p', {className: 'note', textContent: statement.task}),
+    el('p', {className: 'small', textContent: `${statement.reviewers} Quoted verbatim from Mathlib at ${statement.mathlibRevision.slice(0, 7)} and the proof at ${statement.proofRevision.slice(0, 7)}.`}),
+    ...statement.quotes.flatMap(q => [
+      el('h3', {textContent: q.role}),
+      el('pre', {textContent: q.text}),
+      el('a', {href: q.url, textContent: `${q.file}, line ${q.line} ↗`})]),
+    el('h3', {textContent: 'Signed review notes'}),
+    records('statement'),
+    reviewButton('statement', 'Write a signed review note'));
+}
 function renderAbout() {
   const r = buildReport;
   show(el('h2', {textContent: 'How the atlas was built'}),
@@ -221,6 +243,7 @@ function render() {
   if (r.kind === 'unit') renderUnit(r.id);
   else if (r.kind === 'library') renderLibrary(r.id);
   else if (r.kind === 'about') renderAbout();
+  else if (r.kind === 'statement') renderStatement();
   else renderStep(steps.get(r.id));
   window.scrollTo?.(0, 0);
 }
@@ -229,10 +252,11 @@ const load = path => fetch(path, {cache: 'no-cache'}).then(r => r.ok ? r.json() 
 search.addEventListener('input', tree);
 window.addEventListener('hashchange', render);
 render();
-Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json')]).then(([u, rv, ev, br]) => {
+Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json'), load('statement.json')]).then(([u, rv, ev, br, sj]) => {
   if (u.status === 'fulfilled') { summary = u.value.summary; stepMeta = u.value.steps; unitList = u.value.units; units = new Map(unitList.map(x => [x.id, x])); }
   if (rv.status === 'fulfilled') register = rv.value;
   leanEvidence = ev.status === 'fulfilled' ? ev.value : {tasks: {}};
   if (br.status === 'fulfilled') buildReport = br.value;
+  if (sj.status === 'fulfilled') statement = sj.value;
   render();
 });

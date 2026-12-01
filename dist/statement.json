@@ -1,0 +1,58 @@
+{
+ "id": "statement",
+ "title": "Does the formal statement say RH?",
+ "mathlibRevision": "56a005855ea17e0b0958f73ec801ae140b0a1679",
+ "proofRevision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+ "quotes": [
+  {
+   "role": "The formal statement",
+   "source": "mathlib",
+   "file": "Mathlib/NumberTheory/LSeries/RiemannZeta.lean",
+   "line": 185,
+   "text": "/-- A formal statement of the **Riemann hypothesis** – constructing a term of this type is worth a\nmillion dollars. -/\n@[wikidata Q205966]\ndef RiemannHypothesis : Prop :=\n  ∀ (s : ℂ) (_ : riemannZeta s = 0) (_ : ¬∃ n : ℕ, s = -2 * (n + 1)) (_ : s ≠ 1), s.re = 1 / 2",
+   "url": "https://github.com/leanprover-community/mathlib4/blob/56a005855ea17e0b0958f73ec801ae140b0a1679/Mathlib/NumberTheory/LSeries/RiemannZeta.lean#L185"
+  },
+  {
+   "role": "Definition of the zeta function used",
+   "source": "mathlib",
+   "file": "Mathlib/NumberTheory/LSeries/RiemannZeta.lean",
+   "line": 121,
+   "text": "/-- The Riemann zeta function `ζ(s)`. -/\n@[wikidata Q187235]\ndef riemannZeta := hurwitzZetaEven 0",
+   "url": "https://github.com/leanprover-community/mathlib4/blob/56a005855ea17e0b0958f73ec801ae140b0a1679/Mathlib/NumberTheory/LSeries/RiemannZeta.lean#L121"
+  },
+  {
+   "role": "It is complex-differentiable away from s = 1",
+   "source": "mathlib",
+   "file": "Mathlib/NumberTheory/LSeries/RiemannZeta.lean",
+   "line": 139,
+   "text": "/-- The Riemann zeta function is differentiable away from `s = 1`. -/\ntheorem differentiableAt_riemannZeta {s : ℂ} (hs' : s ≠ 1) : DifferentiableAt ℂ riemannZeta s := …",
+   "url": "https://github.com/leanprover-community/mathlib4/blob/56a005855ea17e0b0958f73ec801ae140b0a1679/Mathlib/NumberTheory/LSeries/RiemannZeta.lean#L139"
+  },
+  {
+   "role": "It is the Dirichlet series for Re s > 1",
+   "source": "mathlib",
+   "file": "Mathlib/NumberTheory/LSeries/RiemannZeta.lean",
+   "line": 207,
+   "text": "/-- The Riemann zeta function agrees with the naive Dirichlet-series definition when the latter\nconverges. (Note that this is false without the assumption: when `re s ≤ 1` the sum is divergent,\nand we use a different definition to obtain the analytic continuation to all `s`.) -/\ntheorem zeta_eq_tsum_one_div_nat_cpow {s : ℂ} (hs : 1 < re s) :\n    riemannZeta s = ∑' n : ℕ, 1 / (n : ℂ) ^ s := …",
+   "url": "https://github.com/leanprover-community/mathlib4/blob/56a005855ea17e0b0958f73ec801ae140b0a1679/Mathlib/NumberTheory/LSeries/RiemannZeta.lean#L207"
+  },
+  {
+   "role": "The trivial zeros excluded by the statement",
+   "source": "mathlib",
+   "file": "Mathlib/NumberTheory/LSeries/RiemannZeta.lean",
+   "line": 173,
+   "text": "/-- The trivial zeroes of the zeta function. -/\ntheorem riemannZeta_neg_two_mul_nat_add_one (n : ℕ) : riemannZeta (-2 * (n + 1)) = 0 := …",
+   "url": "https://github.com/leanprover-community/mathlib4/blob/56a005855ea17e0b0958f73ec801ae140b0a1679/Mathlib/NumberTheory/LSeries/RiemannZeta.lean#L173"
+  },
+  {
+   "role": "The headline theorem of the proof",
+   "source": "proof",
+   "file": "src/Main.lean",
+   "line": 5,
+   "text": "/-- **The Riemann Hypothesis**, as stated in Mathlib. -/\ntheorem riemannHypothesis : RiemannHypothesis := …",
+   "url": "https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Main.lean#L5"
+  }
+ ],
+ "task": "Assess whether Mathlib’s RiemannHypothesis, read with the definitions quoted here, is equivalent to the classical Riemann hypothesis: every non-trivial zero of the Riemann zeta function has real part 1/2. Check the treatment of the pole at s = 1 (Mathlib assigns riemannZeta 1 a finite value), the excluded trivial zeros −2, −4, …, and that riemannZeta is the analytic continuation of the Dirichlet series. Record your conclusion as a signed review note: give your name and affiliation in the form.",
+ "reviewers": "An analytic number theorist. Pilot unit: signed review note required."
+}

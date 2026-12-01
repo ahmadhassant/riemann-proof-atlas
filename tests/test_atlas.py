@@ -320,7 +320,9 @@ class Blocker3RegisterValidation(unittest.TestCase):
         self.assertIn('premature', ' '.join(rejected['issue-1']))
 
     def test_final_audit_is_accepted_once_everything_is_verified(self):
-        records = approve_all(ALL_TARGETS)
+        records = approve_all(ALL_TARGETS) + [
+            dict(rec(n, 'statement', reviewer=who, created=f'2026-12-01T12:00:0{n - 80000}Z'), signature=f'{who}, University')
+            for n, who in ((80001, 'alice'), (80002, 'bob'))]
         accepted, _ = REG.validate(records)
         self.assertEqual(REG.coverage(accepted)['steps']['rh'], 'covered')
         audit = rec(9, 'rh', 'audit', created='2026-12-02T00:00:00Z')
@@ -411,6 +413,67 @@ class Blocker5SitesPackage(unittest.TestCase):
         text = handoff.read_text(encoding='utf-8')
         for old in ('python build.py', 'python package_worker.py', 'python run_lean_checks.py'):
             self.assertNotIn(old, text)
+
+
+class Round3ClaimsAndStatementPilot(unittest.TestCase):
+    AUDIT = "The Atlas's structured human audit is pending."
+    SCOPE = "We are auditing the argument as presented in Anthropic's readable rewrite of Alpöge's proof."
+    DEFINITION = ('  ∀ (s : ℂ) (_ : riemannZeta s = 0) (_ : ¬∃ n : ℕ, s = -2 * (n + 1)) (_ : s ≠ 1), '
+                  's.re = 1 / 2')
+
+    def test_exact_wording_in_readme_and_site(self):
+        readme = ' '.join((ROOT / 'README.md').read_text(encoding='utf-8').split())
+        site = (ROOT / 'dist' / 'index.html').read_text(encoding='utf-8').replace('’', "'")
+        for text in (readme, site):
+            self.assertIn('Lean kernel-checked', text)
+            self.assertIn(self.AUDIT, text)
+            self.assertIn(self.SCOPE, text)
+            self.assertNotIn('peer-reviewed', text)
+
+    def test_statement_unit_quotes_the_pinned_definition_verbatim(self):
+        data = json.loads((ROOT / 'dist' / 'statement.json').read_text(encoding='utf-8'))
+        rh = data['quotes'][0]
+        self.assertEqual(rh['role'], 'The formal statement')
+        self.assertIn('def RiemannHypothesis : Prop :=\n' + self.DEFINITION, rh['text'])
+        self.assertIn('56a005855ea17e0b0958f73ec801ae140b0a1679', rh['url'])
+        mathlib = ROOT.parent / 'grh-lean' / 'grh' / '.lake' / 'packages' / 'mathlib' / rh['file']
+        if mathlib.exists():   # regenerate from the pinned checkout and compare
+            sys.path.insert(0, str(ROOT / 'scripts'))
+            import statement
+            self.assertEqual(statement.build(), data)
+
+    def test_statement_review_must_be_signed(self):
+        unsigned = rec(1, 'statement')
+        self.assertTrue(any('signed' in e for e in REG.check(unsigned)))
+        signed = dict(unsigned, signature='A. Number Theorist, Some University')
+        self.assertEqual(REG.check(signed), [])
+
+    def test_signature_must_match_the_source_issue(self):
+        record = dict(rec(1, 'statement'), signature='A. Number Theorist, Some University')
+        issue = issue_for(record)
+        issue['body'] += '### Name and affiliation\n\nA. Number Theorist, Some University\n\n'
+        self.assertEqual(reviews.verify_sources([record], {1: issue}.get), {})
+        forged = dict(record, signature='Someone Famous, Elsewhere')
+        self.assertIn('signature', ' '.join(reviews.verify_sources([forged], {1: issue}.get)['issue-1']))
+
+    def test_rh_needs_the_statement_unit(self):
+        records = approve_all([t for t in ALL_TARGETS])
+        cov = REG.coverage(REG.validate(records)[0])
+        self.assertEqual(cov['statement'], 'waiting')
+        self.assertNotEqual(cov['steps']['rh'], 'covered')
+        signed = [dict(rec(n, 'statement', reviewer=who, created=f'2026-12-03T00:00:0{n - 70000}Z'),
+                       signature=f'{who}, University') for n, who in ((70001, 'alice'), (70002, 'bob'))]
+        cov = REG.coverage(REG.validate(records + signed)[0])
+        self.assertEqual(cov['statement'], 'covered')
+        self.assertEqual(cov['steps']['rh'], 'covered')
+
+    def test_site_and_sites_package_ship_the_statement(self):
+        self.assertIn("'statement.json'", (ROOT / 'scripts' / 'assemble_site.py').read_text(encoding='utf-8'))
+        self.assertIn("'statement.json'", (ROOT / 'scripts' / 'package_worker.py').read_text(encoding='utf-8'))
+        self.assertIn("load('statement.json')", (ROOT / 'dist' / 'app.js').read_text(encoding='utf-8'))
+        form = (ROOT / '.github' / 'ISSUE_TEMPLATE' / 'review.yml').read_text(encoding='utf-8')
+        self.assertIn('id: signature', form)
+        self.assertIn('label: Name and affiliation', form)
 
 
 if __name__ == '__main__':

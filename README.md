@@ -1,11 +1,12 @@
 # Riemann Proof Atlas
 
 An open project to audit and explain a Lean 4 proof of Mathlib's formal statement of the Riemann
-hypothesis. The proof is accepted by the Lean kernel and has not yet been peer-reviewed by
-mathematicians. It is Levent Alpöge's proof, with Claude. The atlas uses the readable edition
+hypothesis. Lean kernel-checked. The Atlas's structured human audit is pending.
+It is Levent Alpöge's proof, with Claude. The atlas uses the readable edition
 published by Anthropic, [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
 `72fead1`. That edition is a shorter rewriting of Alpöge's original Lean proof, and Claude wrote
-its Lean text.
+its Lean text. We are auditing the argument as presented in Anthropic's readable rewrite of
+Alpöge's proof.
 
 The proof compiles, and its five headline theorems use only Lean's three standard axioms
 (`propext`, `Classical.choice`, `Quot.sound`). The readable edition has about 300,000 lines of
@@ -20,7 +21,8 @@ units, one per source file**, each under 1,500 lines.
   `∀ s, riemannZeta s = 0 → (¬∃ n : ℕ, s = -2 * (n + 1)) → s ≠ 1 → s.re = 1 / 2`.
   Mathlib proves that `riemannZeta s = ∑ n⁻ˢ` for `Re s > 1` and that it vanishes at −2, −4, ….
   The condition `s ≠ 1` only excludes the pole, where Mathlib stores a placeholder value.
-  Reviewers should still check these definitions as part of the audit.
+  The first pilot unit, `statement`, asks an analytic number theorist to assess this
+  correspondence in a signed review note. Until then it is our reading, not a reviewed claim.
 - **What the machine checks rely on.** We trust three things: the Lean 4.35.0 kernel, the
   definitions in Mathlib at commit `56a0058` that the theorem statements use, and the three axioms
   above. Mathlib's own proofs are kernel-checked along with everything else. Our build ran the
@@ -29,10 +31,12 @@ units, one per source file**, each under 1,500 lines.
   not by us.
 - **What it is not.** It is not an independent second proof: the readable edition follows
   Alpöge's method, and parts of it were carried over from the original (about 17.4 million lines
-  of Lean). A complete review validates Alpöge's argument as written in this edition. A green
-  status on the site means only that the register's review threshold has been met. It does not
-  mean the mathematical community has accepted the proof. The review aims to produce a continuous mathematical exposition with an evidence trail
-from each argument to the pinned Lean source. The public register tracks review progress.
+  of Lean). We are auditing the argument as presented in Anthropic's readable rewrite of
+  Alpöge's proof. A green status on the site means only that the register's review threshold has
+  been met. It does not mean the mathematical community has accepted the proof.
+
+The review aims to produce a continuous mathematical exposition with an evidence trail from each
+argument to the pinned Lean source. The public register tracks review progress.
 
 ## What was checked by machine
 
@@ -80,7 +84,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | `dist/` | The static site: `index.html`, `app.js`, `proof.js` (reading map), `units.json` (review units), `reviews.json` (register), `lean-evidence.json` |
 | `reviews/` | One JSON file per review |
 | `data/` | Build report, dependency graph (`depgraph.jsonl.gz` raw, `declarations.json.gz` per declaration) |
-| `scripts/` | `build.py` (reading map), `run_lean_checks.py` (Lean evidence), `DepGraph.lean` + `graph.py` (dependency graph and units), `reviews.py` (register) |
+| `scripts/` | `build.py` (reading map), `run_lean_checks.py` (Lean evidence), `DepGraph.lean` + `graph.py` (dependency graph and units), `reviews.py` (register), `statement.py` (the statement pilot unit, quoted from pinned Mathlib) |
 | `.github/` | Issue form and the workflows that record reviews and publish the site |
 
 ## Reproduce
