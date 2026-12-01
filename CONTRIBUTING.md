@@ -4,11 +4,13 @@ Thank you for helping. Anyone with a GitHub account can review.
 
 ## What a review of a file means
 
-You confirm that every result in the file that the proof uses is correctly stated and
-correctly proved from:
+For an approval, identify the declarations you covered and explain how the relevant results
+follow from their prerequisites. Cite the matching exposition section or provide a draft.
+Record any part you could only check provisionally. The review inputs include:
 
 - results from other files of the proof, which are reviewed separately;
-- Mathlib, which is trusted;
+- Mathlib, which is trusted for the formal build. For the exposition, identify the mathematical
+  result being used and check that its hypotheses hold in this application;
 - results from the literature that the file cites, when the file only applies them. Say so in your notes.
 
 The Lean kernel has already checked every step. Your review asks a different question: is this a
@@ -18,16 +20,25 @@ hypotheses that are never satisfiable, and statements that are weaker than the s
 
 ## Review types
 
-- **Approve.** You checked the whole file and found no problem.
+- **Approve.** You checked every proof-relevant result in scope and supplied evidence for your conclusion.
 - **Report a gap.** Something is wrong, unclear or unjustified. This marks the file and every step above it as having an open gap.
 - **Resolve a gap.** Explain why a reported gap is not a problem, or point to the fix. Give the issue number of the gap.
 - **Map approval** (round 1, proof steps only). The step's sketch matches its Lean statement and the steps under it.
-- **Final audit** (round 3, `rh` only). Recorded once everything is verified.
+- **Final coverage audit** (round 3, `rh` only). Records an assessment after the register's coverage threshold is met. Include a reference to the frozen audit material and any objections still outstanding.
+
+## How the mathematical audit will finish
+
+1. **Pilot complete arguments.** Have subject specialists and Lean readers independently review a small set of units spanning the theorem statement, the analytic reduction, and a determinant estimate. Ask an outside reader to follow at least one complete handoff from prose alone. Use the feedback to refine the review format and estimate workload.
+2. **Check the target and the interfaces.** Review the definitions behind `RiemannHypothesis` and its correspondence to the classical statement. Track every mathematical handoff with its source, result, destination, exact hypotheses, and evidence that the destination satisfies them. For literature inputs, record the precise citation and check the version, normalization, and range used. If a prerequisite is only available in Lean, supply its mathematical argument in the exposition or a referenced appendix.
+3. **Develop a continuous manuscript.** Give each major argument an editor. Use consistent definitions and notation across sections. Link manuscript claims and handoffs to the pinned Lean declarations. Document intentional differences between the manuscript and Lean. Ask reviewers to record their findings independently before reconciling disagreements.
+4. **Reconcile and freeze.** For each substantive gap, require a documented answer and a second review by a relevant specialist. Record the decision and any remaining dissent. Reopen affected reviews when an argument or a prerequisite changes. Freeze the manuscript, source revision, cross-reference, review evidence, and gap log together.
+5. **Read the proof end to end.** Commission mathematical readers independent of the writing team to follow the frozen manuscript, starting from its stated target and prerequisites and checking how the arguments compose. Publish their audit scope and the disposition of substantive objections. Submit the manuscript for external mathematical review once the authors can defend the complete argument. GitHub status tracks review activity. Wider acceptance is decided by the mathematical community.
 
 ## Submitting
 
 Use the **Review this file** or **Review this step** button on the atlas. It opens an issue form.
 The issue is the review: edit it to change your review. A file added by pull request is published only if it matches its issue exactly.
 
-Reviews are published under CC BY 4.0 with your GitHub name. Contributors whose reviews are
-accepted will be invited as co-authors of the paper that reports the completed review.
+Reviews are published under CC BY 4.0 with your GitHub name. Credit contributors for their
+recorded work. Invite substantive mathematical, editorial, and audit contributors to discuss
+coauthorship early. Coauthors should agree to the final manuscript and their responsibilities.

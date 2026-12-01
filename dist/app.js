@@ -9,7 +9,7 @@ const repo = (typeof atlasConfig === 'object' && /^[\w.-]+\/[\w.-]+$/.test(atlas
 let units = new Map(), unitList = [], summary = {}, register = {records: [], requiredApprovals: 2, coverage: null};
 let leanEvidence, buildReport;
 
-const labels = {waiting: 'Awaiting review', partial: 'Review recorded', gap: 'Open gap', covered: 'Verified'};
+const labels = {waiting: 'Awaiting review', partial: 'Review recorded', gap: 'Open gap', covered: 'Review threshold met'};
 const route = () => {
   const hash = decodeURIComponent(location.hash.slice(1));
   if (hash.startsWith('unit/')) return {kind: 'unit', id: hash.slice(5)};
@@ -101,9 +101,9 @@ function dashboard() {
     el('h3', {textContent: 'Progress'}),
     bar,
     el('p', {className: 'small', textContent:
-      `${covered} of ${unitList.length} files verified (${lines('covered').toLocaleString()} of ${total.toLocaleString()} lines). ` +
+      `${covered} of ${unitList.length} files meet the review threshold (${lines('covered').toLocaleString()} of ${total.toLocaleString()} lines). ` +
       `${count('partial')} with a review in progress. ${cov.openGaps.length} open gaps. ` +
-      `A file is verified after ${register.requiredApprovals} independent approvals and no open gap.`}),
+      `The register requires approvals from ${register.requiredApprovals} GitHub accounts and no recorded open gap.`}),
     register.identitiesVerified ? null : el('p', {className: 'small', textContent: 'Local preview: reviewer identities have not been checked against GitHub.'}),
     el('p', {className: 'small'}, `${register.records.length} reviews recorded · `, el('a', {href: 'reviews.json', textContent: 'download the register (JSON)'})));
 }
@@ -148,7 +148,7 @@ function renderStep(node) {
     node.id === 'rh' ? el('p', {}, el('a', {href: '#library', textContent: 'Shared library'}), ` · background results used by several steps (${(cov.byStep.get('shared') || []).length} files)`) : null,
     exposition.length ? el('p', {className: 'note', textContent: `Exposition link${exposition.length > 1 ? 's' : ''}: ${exposition.map(c => steps.get(c).title).join(', ')}. The compiled Lean graph has no dependency path from this step’s declaration to ${exposition.length > 1 ? 'them' : 'it'}, so ${exposition.length > 1 ? 'they are' : 'it is'} shown for reading only and ${exposition.length > 1 ? 'do' : 'does'} not count toward this step’s coverage.`}) : null,
     el('h3', {textContent: 'Coverage'}),
-    el('p', {className: 'small', textContent: `This step’s Lean declaration depends on ${needed.length} files (${neededLines.toLocaleString()} lines), shared ones included. It is verified only when it has ${register.requiredApprovals} approvals, all of these files are verified, and so is every sub-step it depends on in Lean.`}),
+    el('p', {className: 'small', textContent: `This step’s Lean declaration depends on ${needed.length} files (${neededLines.toLocaleString()} lines), shared ones included. The review threshold applies to this step, these files, and its Lean prerequisites.`}),
     el('h3', {textContent: `Files shown under this step (${files.length} files, ${lines.toLocaleString()} lines)`}),
     files.length ? el('p', {className: 'small', textContent: 'These files are reached from this step and from no other step independently. The full list of files it depends on is longer.'}) : null,
     files.length ? el('ul', {className: 'units'}, ...files.map(u => unitLink(u.id))) : el('p', {className: 'small', textContent: 'None. This step’s inputs come from its prerequisite steps and the shared library.'}),

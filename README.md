@@ -1,13 +1,14 @@
 # Riemann Proof Atlas
 
-An open, parallel human review of the Lean 4 proof of the Riemann hypothesis
+An open project to audit and explain the Lean 4 proof of the Riemann hypothesis
 (Levent Alpöge with Claude; readable edition by Luke Sernau and collaborators,
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit `72fead1`).
 
 The proof compiles, and its five headline theorems use only Lean's three standard axioms
 (`propext`, `Classical.choice`, `Quot.sound`). At about 300,000 lines it is too long for one
-person to read. The atlas splits it into **802 review units, one per source file**, each under
-1,500 lines, and records independent human reviews of every unit until the whole argument is covered.
+person to review alone. The atlas indexes **802 review units, one per source file**, each under
+1,500 lines. The review aims to produce a continuous mathematical exposition with an evidence trail
+from each argument to the pinned Lean source. The public register tracks review progress.
 
 ## What was checked by machine
 
@@ -25,12 +26,17 @@ See [`data/build-report.json`](data/build-report.json).
 
 - **Proof steps.** There are 16 steps, from `riemannHypothesis` down to Theorems A, B and C. Each has a
   sketch, a Lean statement and a review task. They come from Rubinstein's outline.
-- **Review units.** Each file is a unit. A file is assigned to the one proof step that needs it.
-  Files needed by several steps form the **shared library**. A reviewer checks that each
-  result in the file follows from the results it uses. Results from other files are taken as
-  given, because they are reviewed in their own units. Mathlib is trusted.
-- **Coverage.** A unit is *verified* after 2 independent approvals and no open gap. A step is
-  verified when its own review, its files and its prerequisite steps are all verified.
+- **Review units.** Each file has a primary location for browsing. Several steps may depend on it.
+  Reviewers check the mathematical argument and document how it uses its prerequisites.
+- **Coverage.** A file meets the register's review threshold after approvals from two GitHub
+  accounts and no recorded open gap. A step must also meet the threshold for its files and Lean
+  prerequisites. The completion criteria in [CONTRIBUTING.md](CONTRIBUTING.md) govern the written audit.
+
+The first planned paper will describe the pinned source, Atlas, pilot reviews, and audit method
+and invite specialists to participate. The second is conditional on completion of the written
+audit and will present the exposition and documented findings for external review. The initial
+audit targets the classical Riemann hypothesis. Any claim of a completed audit for Dirichlet GRH
+requires explicit coverage of its theorem statements and the additional argument to reach them.
 
 ## How to review
 
