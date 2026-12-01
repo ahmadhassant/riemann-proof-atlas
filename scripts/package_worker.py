@@ -30,7 +30,7 @@ evidence = dist / 'lean-evidence.json'
 if evidence.exists():
     body = evidence.read_text(encoding='utf-8')
     report = json.loads(body)
-    if report.get('proofDigest') != sha256((dist / 'proof.js').read_bytes()).hexdigest():
+    if report.get('proofDigest') != sha256((dist / 'proof.js').read_bytes().replace(b'\r\n', b'\n')).hexdigest():
         raise SystemExit('Lean evidence is for an older proof map. Regenerate it before packaging.')
 else:
     body = '{"tasks":{}}'

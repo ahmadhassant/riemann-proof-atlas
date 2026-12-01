@@ -17,6 +17,11 @@ LEAN = '4.35.0'
 ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 
 
+def map_digest(data):
+    """Digest of the reading map, independent of line endings (Git may check out CRLF on Windows)."""
+    return sha256(data.replace(b'\r\n', b'\n')).hexdigest()
+
+
 def checked_output(args, cwd):
     return subprocess.check_output(args, cwd=cwd, text=True, encoding='utf-8', errors='replace').strip()
 
@@ -68,7 +73,7 @@ def main():
     if selected - ids:
         parser.error('Unknown task IDs: ' + ', '.join(sorted(selected - ids)))
     output = ROOT / 'dist' / 'lean-evidence.json'
-    metadata = dict(revision=REVISION, mathlib=MATHLIB, lean=version, proofDigest=sha256(proof).hexdigest())
+    metadata = dict(revision=REVISION, mathlib=MATHLIB, lean=version, proofDigest=map_digest(proof))
     report = dict(**metadata, tasks={})
     if output.exists():
         previous = json.loads(output.read_text(encoding='utf-8'))

@@ -476,5 +476,19 @@ class Round3ClaimsAndStatementPilot(unittest.TestCase):
         self.assertIn('label: Name and affiliation', form)
 
 
+class Round4LineEndings(unittest.TestCase):
+    """CI failed on a fresh Linux checkout: the evidence digest had been taken over CRLF bytes."""
+
+    def test_map_digest_ignores_line_endings(self):
+        import run_lean_checks
+        data = (ROOT / 'dist' / 'proof.js').read_bytes()
+        lf = data.replace(b'\r\n', b'\n')
+        crlf = lf.replace(b'\n', b'\r\n')
+        evidence = json.loads((ROOT / 'dist' / 'lean-evidence.json').read_text(encoding='utf-8'))
+        self.assertEqual(run_lean_checks.map_digest(lf), evidence['proofDigest'])
+        self.assertEqual(run_lean_checks.map_digest(crlf), evidence['proofDigest'])
+        self.assertIn("replace(b'\\r\\n', b'\\n')", (ROOT / 'scripts' / 'package_worker.py').read_text(encoding='utf-8'))
+
+
 if __name__ == '__main__':
     unittest.main()

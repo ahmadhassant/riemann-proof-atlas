@@ -2,7 +2,7 @@
   "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
   "mathlib": "56a005855ea17e0b0958f73ec801ae140b0a1679",
   "lean": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
-  "proofDigest": "5b079be02f56e1e9ea3a8511d28f2072d027d14e8fdcc5d0dfbfa8a93adf3244",
+  "proofDigest": "e7b22f48790467d1190d7378f26117b99ae26299ce631a4313990dce1b2903eb",
   "tasks": {
     "rh": {
       "declaration": "riemannHypothesis",
