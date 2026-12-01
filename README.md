@@ -2,10 +2,11 @@
 
 An open project to audit and explain a Lean 4 proof of Mathlib's formal statement of the Riemann
 hypothesis. Lean kernel-checked. The Atlas's structured human audit is pending.
-It is Levent Alpöge's proof, with Claude. The atlas uses the readable edition
-published by Anthropic, [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
-`72fead1`. That edition is a shorter rewriting of Alpöge's original Lean proof, and Claude wrote
-its Lean text. We are auditing the argument as presented in Anthropic's readable rewrite of
+It is Levent Alpöge's proof, with Claude. The atlas uses the readable edition by Luke Sernau and
+colleagues at Anthropic, with Claude, [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at
+commit `72fead1` (attribution as given on
+[Michael Rubinstein's project page](https://www.math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/)).
+That edition is a shorter rewriting of Alpöge's original Lean proof, and Claude wrote its Lean text. We are auditing the argument as presented in Anthropic's readable rewrite of
 Alpöge's proof.
 
 The proof compiles, and its five headline theorems use only Lean's three standard axioms
@@ -100,6 +101,6 @@ python scripts/graph.py
 
 ## Credits and licences
 
-The proof is Levent Alpöge's, with Claude. The readable edition, whose Lean text Claude wrote,
-is © Anthropic, PBC, under Apache 2.0. This repository links to that edition and does not copy it. The atlas code is under
+The proof is Levent Alpöge's, with Claude. The readable edition is by Luke Sernau and colleagues
+at Anthropic, with Claude, who wrote its Lean text; it is © Anthropic, PBC, under Apache 2.0. This repository links to that edition and does not copy it. The atlas code is under
 the MIT licence (see `LICENSE`). Reviews are published under CC BY 4.0, with the reviewer's name.
