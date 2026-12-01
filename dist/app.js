@@ -101,7 +101,7 @@ function dashboard() {
     el('h3', {textContent: 'Progress'}),
     bar,
     el('p', {className: 'small', textContent:
-      `${covered} of ${unitList.length} files meet the review threshold (${lines('covered').toLocaleString()} of ${total.toLocaleString()} lines). ` +
+      `${covered} of ${unitList.length} files meet the review threshold (${lines('covered').toLocaleString()} of ${total.toLocaleString()} lines, comments included). ` +
       `${count('partial')} with a review in progress. ${cov.openGaps.length} open gaps. ` +
       `The register requires approvals from ${register.requiredApprovals} GitHub accounts and no recorded open gap.`}),
     register.identitiesVerified ? null : el('p', {className: 'small', textContent: 'Local preview: reviewer identities have not been checked against GitHub.'}),
@@ -164,7 +164,7 @@ function renderUnit(id) {
   show(
     el('p', {className: 'small', textContent: `REVIEW UNIT · ${labels[cov.unitStatus.get(id)].toUpperCase()}`}),
     el('h2', {textContent: u.title || id}),
-    el('p', {}, el('code', {textContent: id}), ` · ${u.lines.toLocaleString()} lines · ${u.declarations} declarations used by the proof`),
+    el('p', {}, el('code', {textContent: id}), ` · ${u.lines.toLocaleString()} lines (comments included) · ${u.declarations} declarations used by the proof`),
     el('p', {}, stepId ? 'Serves the step ' : 'Part of the ', stepId ? el('a', {href: '#' + stepId, textContent: steps.get(stepId).title}) : el('a', {href: '#library/' + folderOf(id), textContent: 'shared library'}), '.'),
     el('p', {className: 'small'}, 'Needed by: ', ...u.reachedBy.flatMap((k, i) => [i ? ', ' : '', el('a', {href: '#' + k, textContent: steps.get(k).title})])),
     el('a', {href: u.source, textContent: 'Open pinned Lean source ↗'}),

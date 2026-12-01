@@ -10,7 +10,8 @@
   "started": "2026-11-30T22:46+09:00",
   "finished": "2026-12-01T01:41+09:00",
   "warnings": 10,
-  "errors": 0
+  "errors": 0,
+  "warningsDetail": "9 notices that a file imports Mathlib without the module system, and 1 unused-tactic linter warning (New/OneLift/ComparisonOperator/ProductsSpan.lean:99). Recounted from the full build log."
  },
  "axioms": {
   "riemannHypothesis": [

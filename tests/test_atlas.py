@@ -336,13 +336,20 @@ class Blocker3RegisterValidation(unittest.TestCase):
         self.assertTrue(any('CC BY' in e for e in REG.check(item)))
 
     def test_issue_with_license_consent_parses(self):
-        body = ('### What you reviewed\n\n`New.Main`\n\n### Review type\n\nApprove: I checked it and it is correct\n\n'
+        body = ('### What you reviewed\n\n`New.Main`\n\n### Review type\n\nApprove: I checked the claims listed in my notes and found no error\n\n'
                 '### Gap being resolved\n\n_No response_\n\n### Notes and evidence\n\nok\n\n### License\n\n'
                 '- [X] I agree that this review is published under CC BY 4.0')
         item = reviews.record_from_issue(6, body, 'alice', '2026-12-01T00:00:00Z')
         self.assertEqual((item['target'], item['kind'], item['resolves'], item['license']),
                          ('New.Main', 'approve', None, reviews.LICENSE))
         self.assertEqual(REG.check(item), [])
+
+
+    def test_issue_form_options_match_the_register(self):
+        form = (ROOT / '.github' / 'ISSUE_TEMPLATE' / 'review.yml').read_text(encoding='utf-8')
+        for label in reviews.KINDS:
+            self.assertIn(label, form)
+        self.assertNotIn('it is correct', form)
 
 
 class Blocker4StepCoverage(unittest.TestCase):

@@ -1,13 +1,37 @@
 # Riemann Proof Atlas
 
-An open project to audit and explain the Lean 4 proof of the Riemann hypothesis
-(Levent Alpöge with Claude; readable edition by Luke Sernau and collaborators,
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit `72fead1`).
+An open project to audit and explain a Lean 4 proof of Mathlib's formal statement of the Riemann
+hypothesis. The proof is accepted by the Lean kernel and has not yet been peer-reviewed by
+mathematicians. It is Levent Alpöge's proof, with Claude. The atlas uses the readable edition
+published by Anthropic, [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
+`72fead1`. That edition is a shorter rewriting of Alpöge's original Lean proof, and Claude wrote
+its Lean text.
 
 The proof compiles, and its five headline theorems use only Lean's three standard axioms
-(`propext`, `Classical.choice`, `Quot.sound`). At about 300,000 lines it is too long for one
-person to review alone. The atlas indexes **802 review units, one per source file**, each under
-1,500 lines. The review aims to produce a continuous mathematical exposition with an evidence trail
+(`propext`, `Classical.choice`, `Quot.sound`). The readable edition has about 300,000 lines of
+code, or 477,000 lines including comments and blank lines; the line counts on the site are of
+the second kind. That is too long for one person to review alone. The atlas indexes **802 review
+units, one per source file**, each under 1,500 lines.
+
+## What this does and does not establish
+
+- **The formal target is classical RH.** Mathlib defines `RiemannHypothesis`
+  (`Mathlib/NumberTheory/LSeries/RiemannZeta.lean`, line 185, at the pinned Mathlib commit) as
+  `∀ s, riemannZeta s = 0 → (¬∃ n : ℕ, s = -2 * (n + 1)) → s ≠ 1 → s.re = 1 / 2`.
+  Mathlib proves that `riemannZeta s = ∑ n⁻ˢ` for `Re s > 1` and that it vanishes at −2, −4, ….
+  The condition `s ≠ 1` only excludes the pole, where Mathlib stores a placeholder value.
+  Reviewers should still check these definitions as part of the audit.
+- **What the machine checks rely on.** We trust three things: the Lean 4.35.0 kernel, the
+  definitions in Mathlib at commit `56a0058` that the theorem statements use, and the three axioms
+  above. Mathlib's own proofs are kernel-checked along with everything else. Our build ran the
+  kernel on every declaration. Kernel replay with `leanchecker` and the independent checkers
+  (nanoda, con-leche, con-ron) were run by the upstream project and its published verifications,
+  not by us.
+- **What it is not.** It is not an independent second proof: the readable edition follows
+  Alpöge's method, and parts of it were carried over from the original (about 17.4 million lines
+  of Lean). A complete review validates Alpöge's argument as written in this edition. A green
+  status on the site means only that the register's review threshold has been met. It does not
+  mean the mathematical community has accepted the proof. The review aims to produce a continuous mathematical exposition with an evidence trail
 from each argument to the pinned Lean source. The public register tracks review progress.
 
 ## What was checked by machine
@@ -25,7 +49,8 @@ See [`data/build-report.json`](data/build-report.json).
 ## How the review is organised
 
 - **Proof steps.** There are 16 steps, from `riemannHypothesis` down to Theorems A, B and C. Each has a
-  sketch, a Lean statement and a review task. They come from Rubinstein's outline.
+  sketch, a Lean statement and a review task. They follow Rubinstein's outline; the summaries
+  were written for the atlas and are not his.
 - **Review units.** Each file has a primary location for browsing. Several steps may depend on it.
   Reviewers check the mathematical argument and document how it uses its prerequisites.
 - **Coverage.** A file meets the register's review threshold after approvals from two GitHub
@@ -71,6 +96,6 @@ python scripts/graph.py
 
 ## Credits and licences
 
-The proof is by Levent Alpöge with Claude. The readable edition is © Anthropic, PBC, under
-Apache 2.0. This repository links to that edition and does not copy it. The atlas code is under
+The proof is Levent Alpöge's, with Claude. The readable edition, whose Lean text Claude wrote,
+is © Anthropic, PBC, under Apache 2.0. This repository links to that edition and does not copy it. The atlas code is under
 the MIT licence (see `LICENSE`). Reviews are published under CC BY 4.0, with the reviewer's name.

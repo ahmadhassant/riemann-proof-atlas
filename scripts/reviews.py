@@ -33,7 +33,7 @@ REVISION = '72fead102f663d5c7a407964a13dc0cf9d977207'
 REQUIRED_APPROVALS = 2
 LICENSE = 'CC-BY-4.0'
 KINDS = {
-    'Approve: I checked it and it is correct': 'approve',
+    'Approve: I checked the claims listed in my notes and found no error': 'approve',
     'Report a gap or error': 'gap',
     'Resolve a reported gap': 'resolution',
     'Approve the map entry (round 1, proof steps only)': 'map',

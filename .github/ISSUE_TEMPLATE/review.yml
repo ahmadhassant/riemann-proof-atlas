@@ -21,7 +21,7 @@ body:
     attributes:
       label: Review type
       options:
-        - "Approve: I checked it and it is correct"
+        - "Approve: I checked the claims listed in my notes and found no error"
         - Report a gap or error
         - Resolve a reported gap
         - Approve the map entry (round 1, proof steps only)
