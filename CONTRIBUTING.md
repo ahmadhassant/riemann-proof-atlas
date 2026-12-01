@@ -27,7 +27,7 @@ hypotheses that are never satisfiable, and statements that are weaker than the s
 ## Submitting
 
 Use the **Review this file** or **Review this step** button on the atlas. It opens an issue form.
-Or add a file `reviews/issue-<n>.json` by pull request in the same format as the existing ones.
+The issue is the review: edit it to change your review. A file added by pull request is published only if it matches its issue exactly.
 
 Reviews are published under CC BY 4.0 with your GitHub name. Contributors whose reviews are
 accepted will be invited as co-authors of the paper that reports the completed review.

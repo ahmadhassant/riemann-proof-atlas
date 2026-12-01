@@ -39,9 +39,7 @@ See [`data/build-report.json`](data/build-report.json).
 3. Press **Review this file**. A GitHub issue form opens with the target filled in.
 4. Choose *Approve*, *Report a gap* or *Resolve a gap*, and describe what you checked.
 
-A GitHub Action saves the review as `reviews/issue-<n>.json`, updates `dist/reviews.json`,
-republishes the site and closes the issue. You can also add a review file by pull request.
-CI validates it. Maintainers can remove a bad record by labelling its issue `rejected`.
+A GitHub Action reads the issue and saves it as `reviews/issue-<n>.json`. It then republishes the site and closes the issue. The Action re-reads the issue on every edit or label change, so the record always matches the issue as it is now. Maintainers remove a review by labelling its issue `rejected`. A record can also arrive by pull request, but it is only published if its reviewer, target, verdict, notes, consent and date match its source issue exactly. Every push to the default branch republishes the site.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Repository layout

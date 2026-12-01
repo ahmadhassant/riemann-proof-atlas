@@ -1,13 +1,13 @@
 """Review register: record a review from a GitHub issue form, validate the register, compute
 coverage, and publish both as dist/reviews.json for the site.
 
-  python scripts/reviews.py record             # GitHub Action: reads the ISSUE_* environment
+  python scripts/reviews.py sync               # GitHub Action: make reviews/issue-<n>.json match issue n
   python scripts/reviews.py collect [--verify] # validate reviews/*.json, write dist/reviews.json
-  python scripts/reviews.py remove N           # drop the record made from issue N (rejected)
 
 Every review comes from a GitHub issue and is stored as reviews/issue-<n>.json, so concurrent
 reviews never touch the same file. `--verify` asks the GitHub API (through `gh`) that issue n
-exists, carries the `review` label, is not `rejected`, and was opened by the recorded reviewer;
+exists, carries the `review` label, is not `rejected`, and that its author and form content are
+exactly what the record says;
 the published register is always built with it. Coverage is computed here, not in the browser,
 so the rules below are the only place where "verified" is decided:
 
@@ -152,23 +152,46 @@ class Register:
         return accepted, rejected
 
 
-def verify_identities(records, fetch):
-    """fetch(n) -> {'user': login, 'labels': [...]} for issue n, or None if it does not exist."""
+SOURCE_FIELDS = ('reviewer', 'target', 'kind', 'resolves', 'notes', 'license', 'created')
+
+
+def accepted_issue(issue):
+    return issue is not None and 'review' in issue['labels'] and 'rejected' not in issue['labels']
+
+
+def verify_sources(records, fetch):
+    """Check every record against its source issue, content included.
+
+    fetch(n) -> {'user', 'labels', 'body', 'created'} for issue n, or None if there is no such
+    issue. A record is kept only if the issue is an accepted review issue and re-reading the
+    issue form gives exactly the recorded reviewer, target, verdict, gap, notes, consent and
+    date. A record merged by pull request therefore cannot say anything its issue does not.
+    """
     problems = {}
     for r in records:
         issue = fetch(r['issue'])
         if issue is None:
             problems[r['id']] = ['source issue not found']
-        elif issue['user'].lower() != r['reviewer'].lower():
-            problems[r['id']] = [f"issue #{r['issue']} was opened by {issue['user']}, not {r['reviewer']}"]
-        elif 'review' not in issue['labels'] or 'rejected' in issue['labels']:
+            continue
+        if not accepted_issue(issue):
             problems[r['id']] = [f"issue #{r['issue']} is not an accepted review issue"]
+            continue
+        expected = record_from_issue(r['issue'], issue['body'], issue['user'], issue['created'])
+        same = lambda f: (str(expected[f]).lower() == str(r.get(f)).lower() if f == 'reviewer'  # logins ignore case
+                          else expected[f] == r.get(f))
+        differs = [f for f in SOURCE_FIELDS if not same(f)]
+        if differs:
+            problems[r['id']] = [f"does not match issue #{r['issue']}: " + ', '.join(differs)]
     return problems
+
+
+verify_identities = verify_sources  # earlier name
 
 
 def github_fetch(repo):
     def fetch(number):
-        result = subprocess.run(['gh', 'api', f'repos/{repo}/issues/{number}'], capture_output=True, text=True)
+        result = subprocess.run(['gh', 'api', f'repos/{repo}/issues/{number}'], capture_output=True, text=True,
+                                encoding='utf-8')
         if result.returncode != 0:
             if 'Not Found' in result.stdout + result.stderr:
                 return None
@@ -176,8 +199,40 @@ def github_fetch(repo):
         data = json.loads(result.stdout)
         if 'pull_request' in data:
             return None
-        return dict(user=data['user']['login'], labels=[l['name'] for l in data['labels']])
+        return dict(user=data['user']['login'], labels=[l['name'] for l in data['labels']],
+                    body=data.get('body') or '', created=data['created_at'], state=data['state'])
     return fetch
+
+
+def sync(number, fetch, root=ROOT):
+    """Make reviews/issue-<number>.json match the issue as it is now.
+
+    Every workflow run reads the issue afresh instead of trusting its triggering event, so
+    overlapping runs for one issue (an edit and a rejection, say) all converge on the issue's
+    current state, whichever finishes last. Returns (action, errors) where action is
+    'recorded', 'removed', 'unchanged' or 'invalid'.
+    """
+    path = root / 'reviews' / f'issue-{number}.json'
+    existed = path.exists()
+    issue = fetch(number)
+    if not accepted_issue(issue):
+        path.unlink(missing_ok=True)
+        return ('removed' if existed else 'unchanged'), []
+    item = record_from_issue(number, issue['body'], issue['user'], issue['created'])
+    register = Register(*load_atlas(root))
+    errors = register.check(item)
+    if not errors:
+        others = [r for r in read_records(root / 'reviews') if r.get('id') != item['id']]
+        errors = register.validate(others + [item])[1].get(item['id'], [])
+    if errors:
+        path.unlink(missing_ok=True)
+        return 'invalid', errors
+    text = json.dumps(item, ensure_ascii=False, indent=2) + '\n'
+    if existed and path.read_text(encoding='utf-8') == text:
+        return 'unchanged', []
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(text, encoding='utf-8', newline='\n')
+    return 'recorded', []
 
 
 def parse_form(body):
@@ -212,7 +267,7 @@ def collect(root=ROOT, fetch=None, out=None):
         else:
             records.append(r)
     if fetch:
-        problems.update(verify_identities([r for r in records if re.fullmatch(r'issue-\d+', str(r.get('id')))
+        problems.update(verify_sources([r for r in records if re.fullmatch(r'issue-\d+', str(r.get('id')))
                                            and isinstance(r.get('issue'), int)], fetch))
     accepted, rejected = register.validate([r for r in records if r.get('id') not in problems])
     problems.update(rejected)
@@ -227,25 +282,14 @@ def collect(root=ROOT, fetch=None, out=None):
 
 def main(argv):
     command = argv[1] if len(argv) > 1 else 'collect'
-    if command == 'record':
-        number = int(os.environ['ISSUE_NUMBER'])
-        item = record_from_issue(number, os.environ.get('ISSUE_BODY', ''), os.environ['ISSUE_USER'], os.environ.get('ISSUE_CREATED'))
-        register = Register(*load_atlas())
-        errors = register.check(item)
-        if not errors:
-            others = [r for r in read_records(ROOT / 'reviews') if r.get('id') != item['id']]
-            accepted, rejected = register.validate(others + [item])
-            errors = rejected.get(item['id'], [])
-        if errors:
-            with Path(os.environ.get('GITHUB_OUTPUT', os.devnull)).open('a', encoding='utf-8') as f:
+    if command == 'sync':
+        repo = os.environ['GITHUB_REPOSITORY']
+        action, errors = sync(int(os.environ['ISSUE_NUMBER']), github_fetch(repo))
+        with Path(os.environ.get('GITHUB_OUTPUT', os.devnull)).open('a', encoding='utf-8') as f:
+            f.write(f'action={action}\n')
+            if errors:
                 f.write('errors<<EOF\n' + '\n'.join('- ' + e for e in errors) + '\nEOF\n')
-            print('\n'.join(errors))
-            return 1
-        (ROOT / 'reviews').mkdir(exist_ok=True)
-        (ROOT / 'reviews' / f'issue-{number}.json').write_text(json.dumps(item, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        return 0
-    if command == 'remove':
-        (ROOT / 'reviews' / f'issue-{int(argv[2])}.json').unlink(missing_ok=True)
+        print(action, *errors, sep='\n')
         return 0
     verify = '--verify' in argv
     repo = os.environ.get('GITHUB_REPOSITORY')

@@ -20,7 +20,19 @@ import assemble_site  # noqa: E402
 PROOF, UNITS = reviews.load_atlas()
 REG = reviews.Register(PROOF, UNITS)
 WORKFLOWS = ROOT / '.github' / 'workflows'
-BASH = shutil.which('bash')
+
+
+def find_bash():
+    """Prefer Git for Windows' bash on Windows; System32\bash.exe is WSL and sees other paths."""
+    if os.name == 'nt' and shutil.which('git'):
+        git = Path(shutil.which('git')).resolve()
+        for candidate in (git.parent.parent / 'bin' / 'bash.exe', git.parent.parent.parent / 'bin' / 'bash.exe'):
+            if candidate.exists():
+                return str(candidate)
+    return shutil.which('bash')
+
+
+BASH = find_bash()
 
 
 def rec(n, target, kind='approve', reviewer='alice', resolves=None, created=None):
@@ -36,6 +48,19 @@ def approve_all(targets, start=1000):
             out.append(rec(n, t, reviewer=who, created=f'2026-12-01T00:00:00.{n:06d}Z'))
             n += 1
     return out
+
+
+KIND_LABELS = {v: k for k, v in reviews.KINDS.items()}
+
+
+def issue_for(record, user=None, labels=('review',), consent=True):
+    """The GitHub issue (as github_fetch returns it) that a record should have come from."""
+    gap = record["resolves"][6:] if record.get("resolves") else "_No response_"
+    sections = [("What you reviewed", record["target"]), ("Review type", KIND_LABELS[record["kind"]]),
+                ("Gap being resolved", gap), ("Notes and evidence", record["notes"]),
+                ("License", f"- [{'X' if consent else ' '}] I agree that this review is published under CC BY 4.0")]
+    body = "".join(f"### {label}\n\n{value}\n\n" for label, value in sections)
+    return dict(user=user or record['reviewer'], labels=list(labels), body=body, created=record['created'], state='open')
 
 
 ALL_TARGETS = list(REG.units) + list(REG.proof)
@@ -77,44 +102,139 @@ class Blocker1RepositoryAndBranch(unittest.TestCase):
 class Blocker2WorkflowNeverLosesReviews(unittest.TestCase):
     workflow = (WORKFLOWS / 'record-review.yml').read_text(encoding='utf-8')
 
-    def test_no_concurrency_group_that_drops_pending_runs(self):
-        self.assertNotRegex(self.workflow, r'(?m)^concurrency:')
+    def test_runs_are_serialised_per_issue_only(self):
+        # One group per issue: pending runs for the same issue may be replaced, which is safe
+        # because each run reads the issue's latest state; other issues are never affected.
+        self.assertRegex(self.workflow, r'(?m)^concurrency:\n  group: review-issue-\$\{\{ github\.event\.issue\.number \}\}')
+
+    def test_runs_read_the_issue_afresh_instead_of_the_event(self):
+        self.assertIn('python scripts/reviews.py sync', self.workflow)
+        for stale in ('ISSUE_BODY', 'ISSUE_USER', 'github.event.issue.body', 'github.event.issue.state'):
+            self.assertNotIn(stale, self.workflow)
 
     def test_only_per_issue_files_are_committed(self):
         self.assertIn('git add -A reviews', self.workflow)
         code = '\n'.join(l for l in self.workflow.splitlines() if not l.lstrip().startswith('#'))
         self.assertNotIn('dist/reviews.json', code)
 
-    def test_issue_is_closed_only_after_a_successful_push(self):
-        reply = self.workflow[self.workflow.index('- name: Reply on the issue'):]
-        self.assertIn('SAVED: ${{ steps.commit.outcome }}', reply)
-        self.assertLess(reply.index('"$SAVED" != "success"'), reply.index('gh issue close'))
+    def _run(self, script, args=(), env=None, fakes=None):
+        """Run a repository shell script in an empty temp folder with fake commands on PATH.
 
-    def _run_push(self, fail_times):
+        The script is copied into the folder and run by relative name, and PATH is extended
+        inside bash, so this works with Git Bash and WSL bash on Windows as well as on Linux.
+        """
         if not BASH:
             self.skipTest('bash not available')
-        with tempfile.TemporaryDirectory() as tmp:
-            counter = Path(tmp) / 'count'
-            counter.write_text('0')
-            fake = Path(tmp) / 'git'
-            fake.write_text(f'''#!/usr/bin/env bash
-c=$(cat "{counter.as_posix()}")
-if [ "$1" = "push" ]; then c=$((c+1)); echo $c > "{counter.as_posix()}"; [ $c -gt {fail_times} ] || exit 1; fi
-exit 0
-''', newline='\n')
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        shutil.copy(ROOT / 'scripts' / script, Path(tmp) / script)
+        for name, body in (fakes or {}).items():
+            fake = Path(tmp) / name
+            fake.write_text('#!/usr/bin/env bash\n' + body, newline='\n')
             fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
-            env = dict(os.environ, PUSH_BACKOFF='0', PATH=tmp + os.pathsep + os.environ['PATH'])
-            script = (ROOT / 'scripts' / 'push_with_retry.sh').as_posix()
-            # cwd is the empty temp folder, so a real git could never touch this repository.
-            result = subprocess.run([BASH, script, '3'], cwd=tmp, env=env, capture_output=True, text=True)
-            self.assertTrue(int(counter.read_text()) > 0, 'the fake git was not used: ' + result.stderr)
-            return result
+        assigns = ' '.join(f"{k}='{v}'" for k, v in (env or {}).items())
+        command = f'export PATH="$PWD:$PATH"; {assigns} bash ./{script} ' + ' '.join(args)
+        result = subprocess.run([BASH, '-c', command], cwd=tmp, capture_output=True, text=True)
+        log = Path(tmp) / 'calls'
+        return result, (log.read_text() if log.exists() else '')
+
+    FAKE_GIT = 'echo "git $*" >> calls\nc=$(grep -c "^git push" calls)\n' \
+               'if [ "$1" = "push" ] && [ "$c" -le "$FAIL" ]; then exit 1; fi\nexit 0\n'
 
     def test_push_reports_failure_when_every_attempt_fails(self):
-        self.assertNotEqual(self._run_push(fail_times=99).returncode, 0)
+        result, calls = self._run('push_with_retry.sh', ['3'], {'PUSH_BACKOFF': 0, 'FAIL': 99}, {'git': self.FAKE_GIT})
+        self.assertEqual(calls.count('git push'), 3, result.stderr)   # the retry logic really ran
+        self.assertNotEqual(result.returncode, 0)
 
     def test_push_succeeds_after_a_transient_failure(self):
-        self.assertEqual(self._run_push(fail_times=1).returncode, 0)
+        result, calls = self._run('push_with_retry.sh', ['3'], {'PUSH_BACKOFF': 0, 'FAIL': 1}, {'git': self.FAKE_GIT})
+        self.assertEqual(calls.count('git push'), 2, result.stderr)
+        self.assertEqual(result.returncode, 0)
+
+    FAKE_GH = 'echo "gh $*" >> calls\nexit 0\n'
+
+    def _reply(self, **env):
+        base = dict(N=7, SYNCED='success', ACTION='recorded', ERRORS='', SAVED='success')
+        base.update(env)
+        return self._run('reply_on_issue.sh', env=base, fakes={'gh': self.FAKE_GH})
+
+    def test_issue_is_closed_after_a_successful_push(self):
+        result, calls = self._reply()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('gh issue close 7', calls)
+
+    def test_issue_is_not_acknowledged_when_the_push_failed(self):
+        result, calls = self._reply(SAVED='failure')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn('issue close', calls)
+        self.assertNotIn('Recorded in', calls)
+
+    def test_rejection_reply_follows_what_the_run_did(self):
+        result, calls = self._reply(ACTION='removed')
+        self.assertIn('removed from the register', calls)
+        self.assertNotIn('issue close', calls)
+        result, calls = self._reply(ACTION='unchanged')
+        self.assertEqual(calls, '')
+
+
+class Round2OverlappingEvents(unittest.TestCase):
+    """An edit run and a rejection run for the same issue, in either order."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, True)
+        shutil.copytree(ROOT / 'dist', self.root / 'dist', ignore=shutil.ignore_patterns('server'))
+        (self.root / 'reviews').mkdir()
+        self.issue = issue_for(rec(5, 'New.Main'))
+        self.path = self.root / 'reviews' / 'issue-5.json'
+
+    def fetch(self, n):
+        return dict(self.issue) if n == 5 else None
+
+    def test_late_edit_run_cannot_resurrect_a_rejected_review(self):
+        # The reported race: the issue is edited, then rejected. The rejection run finishes
+        # first (nothing to remove yet); the edit run, triggered earlier, finishes last.
+        self.issue['labels'] = ['review', 'rejected']
+        self.assertEqual(reviews.sync(5, self.fetch, self.root), ('unchanged', []))
+        self.assertEqual(reviews.sync(5, self.fetch, self.root)[0], 'unchanged')   # the late edit run
+        self.assertFalse(self.path.exists())
+
+    def test_runs_in_either_order_converge_on_the_current_issue(self):
+        self.assertEqual(reviews.sync(5, self.fetch, self.root)[0], 'recorded')
+        self.issue['labels'] = ['review', 'rejected']
+        self.assertEqual(reviews.sync(5, self.fetch, self.root)[0], 'removed')
+        self.assertEqual(reviews.sync(5, self.fetch, self.root)[0], 'unchanged')
+        self.assertFalse(self.path.exists())
+        self.issue['labels'] = ['review']                      # rejection withdrawn
+        self.assertEqual(reviews.sync(5, self.fetch, self.root)[0], 'recorded')
+        self.assertTrue(self.path.exists())
+
+    def test_edit_into_an_invalid_review_drops_the_old_record(self):
+        reviews.sync(5, self.fetch, self.root)
+        self.issue['body'] = self.issue['body'].replace('New.Main', 'No.Such.File')
+        action, errors = reviews.sync(5, self.fetch, self.root)
+        self.assertEqual(action, 'invalid')
+        self.assertTrue(errors)
+        self.assertFalse(self.path.exists())
+
+    def test_synced_record_matches_its_issue_exactly(self):
+        reviews.sync(5, self.fetch, self.root)
+        stored = json.loads(self.path.read_text(encoding='utf-8'))
+        self.assertEqual(reviews.verify_sources([stored], self.fetch), {})
+
+
+class Round2ReviewOnlyMerges(unittest.TestCase):
+    def test_any_push_to_the_default_branch_republishes(self):
+        pages = (WORKFLOWS / 'pages.yml').read_text(encoding='utf-8')
+        self.assertNotIn('paths-ignore', pages)
+        self.assertNotIn('paths:', pages)
+        self.assertIn('github.ref_name == github.event.repository.default_branch', pages)
+
+    def test_review_pull_requests_are_validated(self):
+        tests = (WORKFLOWS / 'validate.yml').read_text(encoding='utf-8')
+        self.assertNotIn('paths-ignore', tests)
+        self.assertIn('pull_request', tests)
+        self.assertIn('collect --verify --strict', tests)
 
 
 class Blocker3RegisterValidation(unittest.TestCase):
@@ -147,21 +267,41 @@ class Blocker3RegisterValidation(unittest.TestCase):
         self.assertTrue(REG.check(bad))
 
     def test_claimed_identity_must_match_the_issue_author(self):
-        issues = {1: dict(user='alice', labels=['review']), 2: dict(user='mallory', labels=['review']),
-                  3: dict(user='alice', labels=['review', 'rejected']), 4: dict(user='alice', labels=[])}
         records = [rec(n, 'New.Main', reviewer='alice') for n in (1, 2, 3, 4, 5)]
-        problems = reviews.verify_identities(records, issues.get)
+        issues = {1: issue_for(records[0]), 2: issue_for(records[1], user='mallory'),
+                  3: issue_for(records[2], labels=['review', 'rejected']), 4: issue_for(records[3], labels=[])}
+        problems = reviews.verify_sources(records, issues.get)
         self.assertEqual(sorted(problems), ['issue-2', 'issue-3', 'issue-4', 'issue-5'])
+
+    def test_record_content_must_match_its_source_issue(self):
+        # A JSON record merged by pull request, pointing at a genuine issue by the same author,
+        # but saying something else than the issue does.
+        original = rec(1, 'New.Main', 'gap', reviewer='alice')
+        issue = issue_for(original)
+        self.assertEqual(reviews.verify_sources([original], {1: issue}.get), {})
+        for field, value in (('kind', 'approve'), ('target', 'Statements'), ('notes', 'all fine'),
+                             ('license', None), ('created', '2026-12-09T00:00:00Z')):
+            forged = dict(original, **{field: value})
+            problems = reviews.verify_sources([forged], {1: issue}.get)
+            self.assertIn(field, ' '.join(problems.get('issue-1', [])), field)
+        resolution = rec(2, 'New.Main', 'resolution', reviewer='alice', resolves='issue-1')
+        forged = dict(resolution, resolves='issue-9')
+        self.assertIn('resolves', ' '.join(reviews.verify_sources([forged], {2: issue_for(resolution)}.get)['issue-2']))
+
+    def test_issue_without_license_consent_cannot_back_a_record(self):
+        record = rec(1, 'New.Main')
+        issue = issue_for(record, consent=False)
+        self.assertIn('license', ' '.join(reviews.verify_sources([record], {1: issue}.get)['issue-1']))
 
     def test_collect_with_verification_drops_forged_records(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copytree(ROOT / 'dist', root / 'dist', ignore=shutil.ignore_patterns('server'))
             (root / 'reviews').mkdir()
-            for r in (rec(1, 'New.Main', reviewer='alice'), rec(2, 'New.Main', reviewer='bob')):
+            good, forged = rec(1, 'New.Main', reviewer='alice'), rec(2, 'New.Main', reviewer='bob')
+            for r in (good, forged):
                 (root / 'reviews' / f"{r['id']}.json").write_text(json.dumps(r))
-            report = reviews.collect(root, fetch={1: dict(user='alice', labels=['review']),
-                                                   2: dict(user='alice', labels=['review'])}.get,
+            report = reviews.collect(root, fetch={1: issue_for(good), 2: issue_for(forged, user='alice')}.get,
                                      out=root / 'out.json')
             self.assertEqual([r['id'] for r in report['records']], ['issue-1'])
             self.assertEqual(report['coverage']['units']['New.Main'], 'partial')

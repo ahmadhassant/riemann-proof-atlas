@@ -3,7 +3,6 @@ name: Tests
 on:
   pull_request:
   push:
-    paths-ignore: ['reviews/**']
 
 permissions:
   contents: read

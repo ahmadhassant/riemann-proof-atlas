@@ -3,9 +3,11 @@ name: Publish atlas
 # Builds the site from the repository's default branch. The repository for the review
 # buttons comes from GITHUB_REPOSITORY, and the register is rebuilt from reviews/ with every
 # reviewer checked against the author of the source issue.
+# Any push to the default branch deploys, including merged pull requests that only add
+# reviews. Commits made by the review bot use GITHUB_TOKEN, which does not trigger `push`, so
+# those deploy through record-review.yml instead and nothing deploys twice.
 on:
   push:
-    paths-ignore: ['reviews/**']   # review commits deploy through record-review.yml
   workflow_call:
   workflow_dispatch:
 

@@ -1,15 +1,21 @@
 name: Record review
 
-# Turns a Review issue into reviews/issue-<n>.json and closes the issue once the file is on
-# the default branch. A maintainer who labels a review issue `rejected` removes its record.
+# Keeps reviews/issue-<n>.json in step with Review issue n, then republishes the site.
 #
-# No concurrency group: GitHub keeps at most one pending run per group and cancels the rest,
-# which would drop reviews submitted close together. Runs are safe in parallel instead: each
-# writes only its own file, so `git pull --rebase` never conflicts, and the push is retried.
-# The register (dist/reviews.json) is not committed; the Pages build derives it from reviews/.
+# Each run re-reads the issue from the GitHub API (scripts/reviews.py sync) instead of trusting
+# the event that triggered it, so the record always reflects the issue's current form and labels.
+# Runs for the same issue are serialised: GitHub then keeps at most one pending run per issue,
+# and since that run reads the issue's latest state, dropping older pending runs loses nothing.
+# Runs for different issues are independent; each touches only its own file, so rebasing onto
+# a concurrent push never conflicts, and the push is retried. The bot replies from what the run
+# actually did, after the push.
 on:
   issues:
-    types: [opened, edited, labeled]
+    types: [opened, edited, labeled, unlabeled]
+
+concurrency:
+  group: review-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -20,8 +26,8 @@ permissions:
 jobs:
   record:
     if: >-
-      contains(github.event.issue.labels.*.name, 'review') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'rejected')
+      contains(github.event.issue.labels.*.name, 'review') ||
+      (github.event.action == 'unlabeled' && github.event.label.name == 'review')
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
@@ -32,20 +38,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Write or remove the record
-        id: record
+      - name: Sync the record with the issue as it is now
+        id: sync
         env:
+          GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
-          ISSUE_BODY: ${{ github.event.issue.body }}
-          ISSUE_USER: ${{ github.event.issue.user.login }}
-          ISSUE_CREATED: ${{ github.event.issue.created_at }}
-          REJECTED: ${{ contains(github.event.issue.labels.*.name, 'rejected') }}
-        run: |
-          if [ "$REJECTED" = "true" ]; then
-            python scripts/reviews.py remove "$ISSUE_NUMBER"
-          else
-            python scripts/reviews.py record
-          fi
+        run: python scripts/reviews.py sync
       - name: Commit and push
         id: commit
         run: |
@@ -53,38 +51,22 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A reviews
           if git diff --cached --quiet; then
-            # Nothing new: the file on the default branch already matches this issue.
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git commit -m "Record review from #${{ github.event.issue.number }}"
+          git commit -m "Sync review record with #${{ github.event.issue.number }}"
           bash scripts/push_with_retry.sh 5
           echo "changed=true" >> "$GITHUB_OUTPUT"
       - name: Reply on the issue
-        if: always() && steps.record.outcome != 'skipped'
+        if: always() && steps.sync.outcome != 'skipped'
         env:
           GH_TOKEN: ${{ github.token }}
-          ERRORS: ${{ steps.record.outputs.errors }}
           N: ${{ github.event.issue.number }}
-          RECORD: ${{ steps.record.outcome }}
+          SYNCED: ${{ steps.sync.outcome }}
+          ACTION: ${{ steps.sync.outputs.action }}
+          ERRORS: ${{ steps.sync.outputs.errors }}
           SAVED: ${{ steps.commit.outcome }}
-          REJECTED: ${{ contains(github.event.issue.labels.*.name, 'rejected') }}
-          STATE: ${{ github.event.issue.state }}
-        run: |
-          if [ "$RECORD" != "success" ]; then
-            gh issue comment "$N" --body "The review could not be recorded:
-          ${ERRORS:-an internal error occurred; a maintainer has been notified by the failed run.}
-
-          Edit the issue to fix this, and it will be checked again."
-          elif [ "$SAVED" != "success" ]; then
-            gh issue comment "$N" --body "The review was checked but could not be saved to the repository. It is not recorded yet. A maintainer will re-run the job."
-            exit 1
-          elif [ "$REJECTED" = "true" ]; then
-            gh issue comment "$N" --body "A maintainer marked this review as rejected, so it was removed from the register."
-          elif [ "$STATE" = "open" ]; then
-            gh issue comment "$N" --body "Recorded in \`reviews/issue-$N.json\`. Thank you. It will appear on the atlas within a few minutes."
-            gh issue close "$N" --reason completed
-          fi
+        run: bash scripts/reply_on_issue.sh
 
   deploy:
     needs: record
