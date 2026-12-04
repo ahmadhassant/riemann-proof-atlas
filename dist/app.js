@@ -109,7 +109,7 @@ function dashboard() {
       `${covered} of ${unitList.length} files meet the review threshold (${lines('covered').toLocaleString()} of ${total.toLocaleString()} lines, comments included). ` +
       `${count('partial')} with a review in progress. ${cov.openGaps.length} open gaps. ` +
       `The register requires approvals from ${register.requiredApprovals} different reviewers and no recorded open gap. Each GitHub account counts once, and so does each signed reviewer whose emailed review a maintainer filed.`}),
-    register.identitiesVerified ? null : el('p', {className: 'small', textContent: 'Local preview: reviewer identities have not been checked against GitHub.'}),
+    register.identitiesVerified ? '' : el('p', {className: 'small', textContent: 'Local preview: reviewer identities have not been checked against GitHub.'}),
     el('p', {className: 'small'}, `${register.records.length} reviews recorded · `, el('a', {href: 'reviews.json', textContent: 'download the register (JSON)'})));
 }
 
