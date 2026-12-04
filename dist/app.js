@@ -127,10 +127,29 @@ function records(target) {
       cov.openGaps.some(g => g.id === r.id) ? el('strong', {textContent: ' · open'}) : null),
     el('p', {textContent: r.notes}))));
 }
-function reviewButton(target, text) {
+// One name for the review form everywhere, matching the reviewer guide.
+const REVIEW_BUTTON = 'Write a review';
+function reviewButton(target) {
   if (!repo) return el('p', {className: 'note', textContent: 'Reviews open once the atlas is published on GitHub.'});
-  return el('p', {}, el('a', {className: 'button', href: reviewUrl(target), target: '_blank', rel: 'noopener', textContent: text}),
-    el('span', {className: 'small', textContent: ' Opens a GitHub issue form. Your account is recorded as the reviewer.'}));
+  return el('div', {},
+    el('p', {}, el('a', {className: 'button', href: reviewUrl(target), target: '_blank', rel: 'noopener', textContent: REVIEW_BUTTON}),
+      el('span', {className: 'small', textContent: ' Opens the review form on GitHub, with this page already filled in. Your GitHub account is recorded as the reviewer.'})),
+    el('p', {className: 'small', textContent: 'After you submit, a bot replies on GitHub within seconds, but the review can take up to 10 minutes to appear here. If it is not shown after that, hard-refresh this page (Ctrl+Shift+R, or Cmd+Shift+R on a Mac).'}));
+}
+function coverageBox(node, needed, neededLines, files, lines) {
+  const own = new Set(files.map(u => u.id));
+  const shared = needed.filter(id => units.get(id)?.primaryStep === 'shared');
+  const elsewhere = needed.filter(id => !own.has(id) && units.get(id)?.primaryStep !== 'shared');
+  const linesOf = ids => ids.reduce((a, id) => a + (units.get(id)?.lines || 0), 0);
+  const row = (label, n, l) => el('tr', {}, el('td', {textContent: label}), el('td', {textContent: `${n.toLocaleString()} ${n === 1 ? 'file' : 'files'}`}), el('td', {textContent: `${l.toLocaleString()} lines`}));
+  const rows = [row('Listed below (this step only)', files.length, lines)];
+  if (shared.length) rows.push(row('In the shared library', shared.length, linesOf(shared)));
+  if (elsewhere.length) rows.push(row('Under prerequisite steps', elsewhere.length, linesOf(elsewhere)));
+  return el('div', {className: 'coverage-box'},
+    el('p', {textContent: `This step’s Lean proof uses ${needed.length.toLocaleString()} files of the proof (${neededLines.toLocaleString()} lines, comments included). Each file is reviewed once, on its own page, so they are listed in different places:`}),
+    el('table', {}, el('tbody', {}, ...rows,
+      el('tr', {className: 'total'}, el('td', {textContent: 'Total this step depends on'}), el('td', {textContent: `${needed.length.toLocaleString()} files`}), el('td', {textContent: `${neededLines.toLocaleString()} lines`})))),
+    el('p', {className: 'small', textContent: `The step shows “${labels.covered}” only when the step itself, all ${needed.length.toLocaleString()} files and its prerequisite steps have each met the review threshold.`}));
 }
 function renderStep(node) {
   const files = (cov.byStep.get(node.id) || []).map(id => units.get(id)).sort((a, b) => a.id.localeCompare(b.id));
@@ -153,14 +172,14 @@ function renderStep(node) {
     node.deps.length ? stepList(node.deps, false) : el('p', {className: 'small', textContent: node.id === 'rh' ? '' : 'No further proof steps. The files below and the shared library carry the rest.'}),
     node.id === 'rh' ? el('p', {}, el('a', {href: '#library', textContent: 'Shared library'}), ` · background results used by several steps (${(cov.byStep.get('shared') || []).length} files)`) : null,
     exposition.length ? el('p', {className: 'note', textContent: `Exposition link${exposition.length > 1 ? 's' : ''}: ${exposition.map(c => steps.get(c).title).join(', ')}. The compiled Lean graph has no dependency path from this step’s declaration to ${exposition.length > 1 ? 'them' : 'it'}, so ${exposition.length > 1 ? 'they are' : 'it is'} shown for reading only and ${exposition.length > 1 ? 'do' : 'does'} not count toward this step’s coverage.`}) : null,
-    el('h3', {textContent: 'Coverage'}),
-    el('p', {className: 'small', textContent: `This step’s Lean declaration depends on ${needed.length} files (${neededLines.toLocaleString()} lines), shared ones included. The review threshold applies to this step, these files, and its Lean prerequisites.`}),
-    el('h3', {textContent: `Files shown under this step (${files.length} files, ${lines.toLocaleString()} lines)`}),
-    files.length ? el('p', {className: 'small', textContent: 'These files are reached from this step and from no other step independently. The full list of files it depends on is longer.'}) : null,
+    el('h3', {textContent: 'What must be reviewed for this step'}),
+    coverageBox(node, needed, neededLines, files, lines),
+    el('h3', {textContent: `Files listed under this step (${files.length} files, ${lines.toLocaleString()} lines)`}),
+    files.length ? el('p', {className: 'small', textContent: 'Only the files that belong to this step alone. Files it shares with other steps are listed under the shared library or under the prerequisite step they belong to.'}) : null,
     files.length ? el('ul', {className: 'units'}, ...files.map(u => unitLink(u.id))) : el('p', {className: 'small', textContent: 'None. This step’s inputs come from its prerequisite steps and the shared library.'}),
     el('h3', {textContent: 'Reviews of this step'}),
     records(node.id),
-    reviewButton(node.id, 'Review this step'));
+    reviewButton(node.id));
   renderLeanEvidence(node);
 }
 function renderUnit(id) {
@@ -181,7 +200,7 @@ function renderUnit(id) {
     u.usedBy.length ? el('details', {}, el('summary', {textContent: 'Show files'}), el('ul', {className: 'units'}, ...u.usedBy.map(unitLink))) : null,
     el('h3', {textContent: 'Reviews'}),
     records(id),
-    reviewButton(id, 'Review this file'));
+    reviewButton(id));
 }
 function renderLibrary(folder) {
   const shared = (cov.byStep.get('shared') || []).map(id => units.get(id));
@@ -216,7 +235,8 @@ function renderStatement() {
       el('a', {href: q.url, textContent: `${q.file}, line ${q.line} ↗`})]),
     el('h3', {textContent: 'Signed review notes'}),
     records('statement'),
-    reviewButton('statement', 'Write a signed review note'));
+    el('p', {className: 'small', textContent: 'Reviews of this unit are published as signed notes, so the form asks for your name and affiliation.'}),
+    reviewButton('statement'));
 }
 function renderAbout() {
   const r = buildReport;
@@ -245,12 +265,18 @@ function render() {
   else if (r.kind === 'about') renderAbout();
   else if (r.kind === 'statement') renderStatement();
   else renderStep(steps.get(r.id));
-  window.scrollTo?.(0, 0);
+}
+// After a click in the tree, bring the selected content into view and move focus to its
+// heading, so readers (and screen readers) see that something changed.
+function focusContent() {
+  const heading = view.querySelector('h2');
+  if (heading) { heading.tabIndex = -1; heading.focus({preventScroll: true}); }
+  view.scrollIntoView?.({behavior: 'smooth', block: 'start'});
 }
 
 const load = path => fetch(path, {cache: 'no-cache'}).then(r => r.ok ? r.json() : Promise.reject(new Error(path)));
 search.addEventListener('input', tree);
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => { render(); focusContent(); });
 render();
 Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json'), load('statement.json')]).then(([u, rv, ev, br, sj]) => {
   if (u.status === 'fulfilled') { summary = u.value.summary; stepMeta = u.value.steps; unitList = u.value.units; units = new Map(unitList.map(x => [x.id, x])); }
@@ -259,4 +285,5 @@ Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidenc
   if (br.status === 'fulfilled') buildReport = br.value;
   if (sj.status === 'fulfilled') statement = sj.value;
   render();
+  if (location.hash) focusContent();
 });

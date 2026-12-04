@@ -39,6 +39,7 @@ KINDS = {
     'Approve the map entry (round 1, proof steps only)': 'map',
     'Final coverage audit (round 3, root only)': 'audit',
 }
+TEST_KIND = 'Test only (nothing is recorded)'   # trying the form: never enters the register
 FIELDS = {'target': 'What you reviewed', 'kind': 'Review type', 'resolves': 'Gap being resolved',
           'notes': 'Notes and evidence', 'signature': 'Name and affiliation', 'license': 'License'}
 STATEMENT = 'statement'   # pilot unit: does Mathlib's RiemannHypothesis say classical RH? (signed note)
@@ -216,7 +217,7 @@ def sync(number, fetch, root=ROOT):
     Every workflow run reads the issue afresh instead of trusting its triggering event, so
     overlapping runs for one issue (an edit and a rejection, say) all converge on the issue's
     current state, whichever finishes last. Returns (action, errors) where action is
-    'recorded', 'removed', 'unchanged' or 'invalid'.
+    'recorded', 'removed', 'unchanged', 'invalid' or 'test'.
     """
     path = root / 'reviews' / f'issue-{number}.json'
     existed = path.exists()
@@ -224,6 +225,9 @@ def sync(number, fetch, root=ROOT):
     if not accepted_issue(issue):
         path.unlink(missing_ok=True)
         return ('removed' if existed else 'unchanged'), []
+    if parse_form(issue['body'])['kind'] == TEST_KIND:
+        path.unlink(missing_ok=True)
+        return 'test', []
     item = record_from_issue(number, issue['body'], issue['user'], issue['created'])
     register = Register(*load_atlas(root))
     errors = register.check(item)

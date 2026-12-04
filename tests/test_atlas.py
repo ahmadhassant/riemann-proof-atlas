@@ -176,6 +176,12 @@ class Blocker2WorkflowNeverLosesReviews(unittest.TestCase):
         result, calls = self._reply(ACTION='unchanged')
         self.assertEqual(calls, '')
 
+    def test_test_reply_records_nothing_and_closes(self):
+        result, calls = self._reply(ACTION='test')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('nothing was recorded', calls)
+        self.assertIn('issue close 7', calls)
+
 
 class Round2OverlappingEvents(unittest.TestCase):
     """An edit run and a rejection run for the same issue, in either order."""
@@ -215,6 +221,15 @@ class Round2OverlappingEvents(unittest.TestCase):
         action, errors = reviews.sync(5, self.fetch, self.root)
         self.assertEqual(action, 'invalid')
         self.assertTrue(errors)
+        self.assertFalse(self.path.exists())
+
+    def test_test_only_issue_is_never_recorded(self):
+        # A newcomer trying the form chooses "Test only": nothing enters the register, and an
+        # earlier record from the same issue is removed.
+        self.assertEqual(reviews.sync(5, self.fetch, self.root)[0], 'recorded')
+        kind = reviews.parse_form(self.issue['body'])['kind']
+        self.issue['body'] = self.issue['body'].replace(kind, reviews.TEST_KIND)
+        self.assertEqual(reviews.sync(5, self.fetch, self.root), ('test', []))
         self.assertFalse(self.path.exists())
 
     def test_synced_record_matches_its_issue_exactly(self):
@@ -349,7 +364,7 @@ class Blocker3RegisterValidation(unittest.TestCase):
 
     def test_issue_form_options_match_the_register(self):
         form = (ROOT / '.github' / 'ISSUE_TEMPLATE' / 'review.yml').read_text(encoding='utf-8')
-        for label in reviews.KINDS:
+        for label in [*reviews.KINDS, reviews.TEST_KIND]:
             self.assertIn(label, form)
         self.assertNotIn('it is correct', form)
 

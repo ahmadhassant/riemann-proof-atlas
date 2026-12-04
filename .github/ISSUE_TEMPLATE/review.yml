@@ -6,14 +6,17 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reviewing. Open this form from the atlas page of the step or file you checked, so the target is filled in.
-        Your GitHub account is recorded as the reviewer. A bot saves the review as JSON in this repository and closes the issue.
+        Thank you for reviewing. Open this form with the **Write a review** button on the atlas page of the step or file you checked, so the target is filled in.
+        Your GitHub account is recorded as the reviewer. A bot saves the review as JSON in this repository, replies, and closes the issue within seconds.
+        The review can take **up to 10 minutes** to appear on the atlas. If it is not shown after that, hard-refresh the page (Ctrl+Shift+R, or Cmd+Shift+R on a Mac).
         Comment on the issue or open a new one if you need to change it.
+
+        **Just trying the form?** Choose **Test only (nothing is recorded)** as the review type. The bot will confirm that the form works and record nothing.
   - type: input
     id: target
     attributes:
       label: What you reviewed
-      description: "`statement` (does the formal statement say RH?), a proof step id such as `rh` or `long`, or a file of the proof such as `New.Reduction.MainInequality`."
+      description: "Filled in automatically when you open the form from the atlas. Leave it unchanged. If it is empty, go back to the atlas page you checked and use its Write a review button."
     validations:
       required: true
   - type: dropdown
@@ -26,6 +29,7 @@ body:
         - Resolve a reported gap
         - Approve the map entry (round 1, proof steps only)
         - Final coverage audit (round 3, root only)
+        - Test only (nothing is recorded)
     validations:
       required: true
   - type: input
