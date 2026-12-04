@@ -53,14 +53,17 @@ def approve_all(targets, start=1000):
 KIND_LABELS = {v: k for k, v in reviews.KINDS.items()}
 
 
-def issue_for(record, user=None, labels=('review',), consent=True):
+def issue_for(record, user=None, labels=('review',), consent=True, association='NONE'):
     """The GitHub issue (as github_fetch returns it) that a record should have come from."""
     gap = record["resolves"][6:] if record.get("resolves") else "_No response_"
     sections = [("What you reviewed", record["target"]), ("Review type", KIND_LABELS[record["kind"]]),
                 ("Gap being resolved", gap), ("Notes and evidence", record["notes"]),
+                ("Name and affiliation", record.get("signature") or "_No response_"),
+                ("Filed on behalf of (maintainers only)", record.get("onBehalfOf") or "_No response_"),
                 ("License", f"- [{'X' if consent else ' '}] I agree that this review is published under CC BY 4.0")]
     body = "".join(f"### {label}\n\n{value}\n\n" for label, value in sections)
-    return dict(user=user or record['reviewer'], labels=list(labels), body=body, created=record['created'], state='open')
+    return dict(user=user or record['reviewer'], labels=list(labels), body=body, created=record['created'], state='open',
+                association=association)
 
 
 ALL_TARGETS = list(REG.units) + list(REG.proof)
@@ -504,6 +507,64 @@ class Round4LineEndings(unittest.TestCase):
         self.assertEqual(run_lean_checks.map_digest(crlf), evidence['proofDigest'])
         self.assertIn("replace(b'\\r\\n', b'\\n')", (ROOT / 'scripts' / 'package_worker.py').read_text(encoding='utf-8'))
 
+
+
+
+class EmailReviewsOnBehalf(unittest.TestCase):
+    """Reviews sent by email and filed by a maintainer count for the signed reviewer."""
+
+    def on_behalf(self, n, target, name, reviewer='ahmad', **kw):
+        return dict(rec(n, target, reviewer=reviewer, **kw), onBehalfOf=name)
+
+    def test_two_email_reviews_filed_by_one_maintainer_count_as_two(self):
+        records = [self.on_behalf(1, 'New.Main', 'Jane Doe, University of X'),
+                   self.on_behalf(2, 'New.Main', 'John Roe, Institute Y')]
+        self.assertEqual([REG.check(r) for r in records], [[], []])
+        self.assertEqual(REG.coverage(records)['units']['New.Main'], 'covered')
+
+    def test_the_same_signed_reviewer_counts_once(self):
+        records = [self.on_behalf(1, 'New.Main', 'Jane Doe, University of X'),
+                   self.on_behalf(2, 'New.Main', 'jane  doe, Univ. X', reviewer='other')]
+        self.assertEqual(REG.coverage(records)['units']['New.Main'], 'partial')
+
+    def test_github_review_and_email_review_count_separately(self):
+        records = [rec(1, 'New.Main', reviewer='ahmad'), self.on_behalf(2, 'New.Main', 'Jane Doe, University of X')]
+        self.assertEqual(REG.coverage(records)['units']['New.Main'], 'covered')
+
+    def test_on_behalf_needs_name_and_affiliation_and_no_second_signature(self):
+        self.assertTrue(REG.check(self.on_behalf(1, 'New.Main', 'Jane Doe')))
+        both = dict(self.on_behalf(1, 'New.Main', 'Jane Doe, University of X'), signature='Ahmad, Somewhere')
+        self.assertTrue(any('leave' in e for e in REG.check(both)))
+
+    def test_on_behalf_statement_review_is_signed(self):
+        self.assertEqual(REG.check(self.on_behalf(1, 'statement', 'Jane Doe, University of X')), [])
+
+    def test_only_maintainers_can_file_on_behalf(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, True)
+        shutil.copytree(ROOT / 'dist', root / 'dist', ignore=shutil.ignore_patterns('server'))
+        (root / 'reviews').mkdir()
+        record = self.on_behalf(7, 'New.Main', 'Jane Doe, University of X', reviewer='mallory')
+        issue = issue_for(record, association='NONE')
+        action, errors = reviews.sync(7, lambda n: dict(issue), root)
+        self.assertEqual(action, 'invalid')
+        self.assertTrue(any('collaborator' in e for e in errors))
+        for association in ('OWNER', 'COLLABORATOR'):
+            issue = issue_for(record, association=association)
+            self.assertIn(reviews.sync(7, lambda n: dict(issue), root)[0], ('recorded', 'unchanged'))  # same record twice
+            stored = json.loads((root / 'reviews' / 'issue-7.json').read_text(encoding='utf-8'))
+            self.assertEqual(stored['onBehalfOf'], 'Jane Doe, University of X')
+            self.assertEqual(reviews.verify_sources([stored], lambda n: dict(issue)), {})
+
+    def test_on_behalf_record_lapses_if_the_filer_is_no_longer_a_collaborator(self):
+        record = self.on_behalf(7, 'New.Main', 'Jane Doe, University of X', reviewer='former')
+        stored = reviews.record_from_issue(7, issue_for(record)['body'], 'former', record['created'])
+        problems = reviews.verify_sources([stored], lambda n: issue_for(record, association='CONTRIBUTOR'))
+        self.assertIn('issue-7', problems)
+
+    def test_form_has_the_on_behalf_field(self):
+        form = (ROOT / '.github' / 'ISSUE_TEMPLATE' / 'review.yml').read_text(encoding='utf-8')
+        self.assertIn(reviews.FIELDS['onbehalf'], form)
 
 if __name__ == '__main__':
     unittest.main()

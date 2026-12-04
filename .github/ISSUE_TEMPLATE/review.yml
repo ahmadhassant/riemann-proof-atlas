@@ -49,6 +49,11 @@ body:
     attributes:
       label: Name and affiliation
       description: Required when you review `statement`, which is published as a signed review note. Optional otherwise.
+  - type: input
+    id: onbehalf
+    attributes:
+      label: Filed on behalf of (maintainers only)
+      description: "Leave empty for your own review. Maintainers filing a review that a reviewer sent by email: give the reviewer's name and affiliation as signed, such as `Jane Doe, University of X`, leave Name and affiliation empty, and paste the review into the notes. It then counts as that reviewer's approval. Filed by anyone other than the owner or a collaborator, it is not recorded."
   - type: checkboxes
     id: license
     attributes:

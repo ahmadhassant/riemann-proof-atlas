@@ -108,7 +108,7 @@ function dashboard() {
     el('p', {className: 'small', textContent:
       `${covered} of ${unitList.length} files meet the review threshold (${lines('covered').toLocaleString()} of ${total.toLocaleString()} lines, comments included). ` +
       `${count('partial')} with a review in progress. ${cov.openGaps.length} open gaps. ` +
-      `The register requires approvals from ${register.requiredApprovals} GitHub accounts and no recorded open gap.`}),
+      `The register requires approvals from ${register.requiredApprovals} different reviewers and no recorded open gap. Each GitHub account counts once, and so does each signed reviewer whose emailed review a maintainer filed.`}),
     register.identitiesVerified ? null : el('p', {className: 'small', textContent: 'Local preview: reviewer identities have not been checked against GitHub.'}),
     el('p', {className: 'small'}, `${register.records.length} reviews recorded · `, el('a', {href: 'reviews.json', textContent: 'download the register (JSON)'})));
 }
@@ -120,8 +120,9 @@ function records(target) {
   const list = register.records.filter(r => r.target === target);
   if (!list.length) return el('p', {textContent: 'No reviews yet. Be the first.'});
   return el('div', {}, ...list.map(r => el('div', {className: 'review'},
-    el('p', {className: 'small'}, el('a', {href: `https://github.com/${r.reviewer}`, textContent: '@' + r.reviewer}),
-      r.signature ? ` (${r.signature})` : '',
+    el('p', {className: 'small'}, ...(r.onBehalfOf
+        ? [el('strong', {textContent: r.onBehalfOf}), ' (by email, filed by ', el('a', {href: `https://github.com/${r.reviewer}`, textContent: '@' + r.reviewer}), ')']
+        : [el('a', {href: `https://github.com/${r.reviewer}`, textContent: '@' + r.reviewer}), r.signature ? ` (${r.signature})` : '']),
       ` · ${r.kind}${r.resolves ? ' of ' + r.resolves : ''} · ${r.created.slice(0, 10)} · `,
       el('a', {href: `https://github.com/${repo}/issues/${r.issue}`, textContent: '#' + r.issue}),
       cov.openGaps.some(g => g.id === r.id) ? el('strong', {textContent: ' · open'}) : null),

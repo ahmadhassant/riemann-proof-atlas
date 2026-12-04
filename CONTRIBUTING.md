@@ -1,6 +1,7 @@
 # Reviewing for the atlas
 
-Thank you for helping. Anyone with a GitHub account can review.
+Thank you for helping. Anyone with a GitHub account can review. Reviewers without one can send
+their review by email; a maintainer files it on their behalf, and it counts as their own approval.
 
 ## What a review of a file means
 
@@ -37,7 +38,12 @@ hypotheses that are never satisfiable, and statements that are weaker than the s
 
 ## Submitting
 
-Use the **Review this file** or **Review this step** button on the atlas. It opens an issue form.
+Use the **Write a review** button on the atlas. It opens an issue form.
+
+Maintainers filing an emailed review put the reviewer's name and affiliation in **Filed on behalf
+of**, leave **Name and affiliation** empty, and paste the review verbatim into the notes. The
+register then counts it for that reviewer, not for the maintainer's account. Keep the email as
+the source record. Only the repository owner and collaborators can file on behalf of someone.
 The issue is the review: edit it to change your review. A file added by pull request is published only if it matches its issue exactly.
 
 Reviews are published under CC BY 4.0 with your GitHub name. Credit contributors for their

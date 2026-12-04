@@ -12,7 +12,9 @@ the published register is always built with it. Coverage is computed here, not i
 so the rules below are the only place where "verified" is decided:
 
 * a review unit (file) or proof step is verified after REQUIRED_APPROVALS approvals by
-  different reviewers and no open gap on it;
+  different reviewers and no open gap on it. A reviewer is a GitHub account, or, for a review
+  sent by email and filed by a maintainer "on behalf of" its author, the signed name of that
+  author. Only the repository owner and collaborators may file on behalf of someone;
 * a gap is open until a resolution names it and has the same target;
 * a proof step is verified when it is, every file its Lean declaration reaches in the compiled
   dependency graph is, and every sub-step joined to it by a Lean dependency path is.
@@ -41,7 +43,29 @@ KINDS = {
 }
 TEST_KIND = 'Test only (nothing is recorded)'   # trying the form: never enters the register
 FIELDS = {'target': 'What you reviewed', 'kind': 'Review type', 'resolves': 'Gap being resolved',
-          'notes': 'Notes and evidence', 'signature': 'Name and affiliation', 'license': 'License'}
+          'notes': 'Notes and evidence', 'signature': 'Name and affiliation',
+          'onbehalf': 'Filed on behalf of (maintainers only)', 'license': 'License'}
+# GitHub's author_association values of accounts that may file a review on behalf of an email
+# reviewer: the repository owner and invited collaborators (write access). Organisation members
+# are deliberately not included, since membership alone does not imply write access.
+MAINTAINERS = {'OWNER', 'COLLABORATOR'}
+
+
+def reviewer_key(r):
+    """Who a review counts for. A review filed on behalf of an email reviewer counts for the
+    signed name (the part before the first comma, case and spacing ignored), not for the
+    maintainer's account that filed it, so two email reviewers of one unit count as two."""
+    if r.get('onBehalfOf'):
+        name = str(r['onBehalfOf']).split(',', 1)[0]
+        return 'signed:' + ' '.join(name.replace('.', ' ').split()).casefold()
+    return 'github:' + str(r.get('reviewer') or '').lower()
+
+
+def maintainer_check(record, issue):
+    """Errors if an on-behalf review was filed by someone who is not a maintainer."""
+    if record.get('onBehalfOf') and issue.get('association') not in MAINTAINERS:
+        return ['only the repository owner or a collaborator may file a review on behalf of someone']
+    return []
 STATEMENT = 'statement'   # pilot unit: does Mathlib's RiemannHypothesis say classical RH? (signed note)
 
 
@@ -85,7 +109,13 @@ class Register:
             errors.append('notes are required (at most 20,000 characters)')
         if r.get('license') != LICENSE:
             errors.append('the reviewer must agree to publication under CC BY 4.0')
-        if r.get('target') == STATEMENT and kind in ('approve', 'gap', 'resolution') and not str(r.get('signature') or '').strip():
+        on_behalf = str(r.get('onBehalfOf') or '').strip()
+        if on_behalf:
+            if not re.fullmatch(r'[^,\n]*\w[^,\n]*,[^\n]*\w[^\n]*', on_behalf) or len(on_behalf) > 200:
+                errors.append('"Filed on behalf of" must be the reviewer\'s name and affiliation, such as "Jane Doe, University of X"')
+            if str(r.get('signature') or '').strip():
+                errors.append('when filing on behalf of someone, leave "Name and affiliation" empty: the on-behalf name is the signature')
+        if r.get('target') == STATEMENT and kind in ('approve', 'gap', 'resolution') and not (str(r.get('signature') or '').strip() or on_behalf):
             errors.append('a review of the statement is a signed note: give your name and affiliation')
         return errors
 
@@ -100,7 +130,7 @@ class Register:
         approvers = defaultdict(set)
         for r in records:
             if r['kind'] == 'approve':
-                approvers[r['target']].add(r['reviewer'].lower())
+                approvers[r['target']].add(reviewer_key(r))
         touched = {r['target'] for r in records}
 
         def own(t):
@@ -159,7 +189,7 @@ class Register:
         return accepted, rejected
 
 
-SOURCE_FIELDS = ('reviewer', 'target', 'kind', 'resolves', 'notes', 'signature', 'license', 'created')
+SOURCE_FIELDS = ('reviewer', 'target', 'kind', 'resolves', 'notes', 'signature', 'onBehalfOf', 'license', 'created')
 
 
 def accepted_issue(issue):
@@ -169,10 +199,12 @@ def accepted_issue(issue):
 def verify_sources(records, fetch):
     """Check every record against its source issue, content included.
 
-    fetch(n) -> {'user', 'labels', 'body', 'created'} for issue n, or None if there is no such
-    issue. A record is kept only if the issue is an accepted review issue and re-reading the
-    issue form gives exactly the recorded reviewer, target, verdict, gap, notes, consent and
-    date. A record merged by pull request therefore cannot say anything its issue does not.
+    fetch(n) -> {'user', 'labels', 'body', 'created', 'association'} for issue n, or None if
+    there is no such issue. A record is kept only if the issue is an accepted review issue,
+    re-reading the issue form gives exactly the recorded reviewer, target, verdict, gap, notes,
+    signature, on-behalf name, consent and date, and an on-behalf review was filed by a maintainer
+    (checked against the author's association with the repository now, so it lapses if they
+    are removed). A record merged by pull request therefore cannot say anything its issue does not.
     """
     problems = {}
     for r in records:
@@ -189,6 +221,8 @@ def verify_sources(records, fetch):
         differs = [f for f in SOURCE_FIELDS if not same(f)]
         if differs:
             problems[r['id']] = [f"does not match issue #{r['issue']}: " + ', '.join(differs)]
+        elif maintainer_check(expected, issue):
+            problems[r['id']] = maintainer_check(expected, issue)
     return problems
 
 
@@ -207,7 +241,8 @@ def github_fetch(repo):
         if 'pull_request' in data:
             return None
         return dict(user=data['user']['login'], labels=[l['name'] for l in data['labels']],
-                    body=data.get('body') or '', created=data['created_at'], state=data['state'])
+                    body=data.get('body') or '', created=data['created_at'], state=data['state'],
+                    association=data.get('author_association'))
     return fetch
 
 
@@ -230,7 +265,7 @@ def sync(number, fetch, root=ROOT):
         return 'test', []
     item = record_from_issue(number, issue['body'], issue['user'], issue['created'])
     register = Register(*load_atlas(root))
-    errors = register.check(item)
+    errors = register.check(item) + maintainer_check(item, issue)
     if not errors:
         others = [r for r in read_records(root / 'reviews') if r.get('id') != item['id']]
         errors = register.validate(others + [item])[1].get(item['id'], [])
@@ -258,7 +293,8 @@ def record_from_issue(number, body, user, created):
     return dict(id=f'issue-{number}', revision=REVISION, target=form['target'].strip('` '),
                 kind=KINDS.get(form['kind'], form['kind']),
                 resolves=f'issue-{resolves}' if resolves.isdigit() else (resolves or None),
-                reviewer=user, notes=form['notes'], signature=form['signature'] or None, issue=number,
+                reviewer=user, notes=form['notes'], signature=form['signature'] or None,
+                onBehalfOf=' '.join(form['onbehalf'].split()) or None, issue=number,
                 license=LICENSE if re.search(r'^- \[[xX]\]', form['license'], re.M) else None,
                 created=created or datetime.now(timezone.utc).isoformat())
 

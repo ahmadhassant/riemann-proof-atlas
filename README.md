@@ -58,8 +58,9 @@ See [`data/build-report.json`](data/build-report.json).
   were written for the atlas and are not his.
 - **Review units.** Each file has a primary location for browsing. Several steps may depend on it.
   Reviewers check the mathematical argument and document how it uses its prerequisites.
-- **Coverage.** A file meets the register's review threshold after approvals from two GitHub
-  accounts and no recorded open gap. A step must also meet the threshold for its files and Lean
+- **Coverage.** A file meets the register's review threshold after approvals from two different
+  reviewers and no recorded open gap. A reviewer is a GitHub account, or the signed name of an
+  email reviewer whose review a maintainer filed on their behalf. A step must also meet the threshold for its files and Lean
   prerequisites. The completion criteria in [CONTRIBUTING.md](CONTRIBUTING.md) govern the written audit.
 
 The first planned paper will describe the pinned source, Atlas, pilot reviews, and audit method
