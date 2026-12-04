@@ -22,7 +22,7 @@ raw = [json.loads(line) for line in (GRAPH / 'depgraph.jsonl').open(encoding='ut
 by_name = {n['n']: n for n in raw}
 project = {n['n']: n for n in raw if not n.get('ext')}
 
-INTERNAL = re.compile(r'^(_|match_\d+$|proof_\d+$|eq_\d+$|eq_def$|congr_simp$|_simp|_proof|_auxLemma|_unfold|_sunfold|_cstage|_spec|_rarg|_lambda|_closed)')
+INTERNAL = re.compile(r'^(_|match_\d+$|proof_\d+$|eq_\d+$|eq_def$|eq_unfold$|congr_simp$|_simp|_proof|_auxLemma|_unfold|_sunfold|_cstage|_spec|_rarg|_lambda|_closed)')
 
 
 def owner(name):
@@ -43,13 +43,17 @@ decl_module = {}
 decl_line = {}
 for n in project.values():
     o = owner(n['n'])
-    decl_module.setdefault(o, n['m'])
+    if o not in project and o in by_name:
+        continue    # an equation lemma of an external (Mathlib) constant, generated on first use
+    decl_module.setdefault(o, project[o]['m'] if o in project else n['m'])
     if not n.get('aux') and n.get('line'):
         decl_line[o] = n['line']
     for r in n['refs']:
         if r in project:
             ro = owner(r)
-            if ro != o:
+            if ro not in project and ro in by_name:
+                decl_ext[o].add(ro)
+            elif ro != o:
                 decl_refs[o].add(ro)
         elif r in by_name:
             decl_ext[o].add(r)
