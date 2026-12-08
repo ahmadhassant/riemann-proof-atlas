@@ -63,8 +63,8 @@ See [`data/build-report.json`](data/build-report.json).
   email reviewer whose review a maintainer filed on their behalf. A step must also meet the threshold for its files and Lean
   prerequisites. The completion criteria in [CONTRIBUTING.md](CONTRIBUTING.md) govern the written audit.
 
-The first planned paper will describe the pinned source, Atlas, pilot reviews, and audit method
-and invite specialists to participate. The second is conditional on completion of the written
+The first paper describes the pinned source, Atlas, pilot reviews, and audit method
+and invites specialists to participate: [arXiv:2612.08225](https://arxiv.org/abs/2612.08225) (see *How to cite* below). The second is conditional on completion of the written
 audit and will present the exposition and documented findings for external review. The initial
 audit targets the classical Riemann hypothesis. Any claim of a completed audit for Dirichlet GRH
 requires explicit coverage of its theorem statements and the additional argument to reach them.
@@ -99,6 +99,28 @@ python scripts/run_lean_checks.py --build
 (cd ../grh-lean/grh && DEPGRAPH_OUT=../../rh-review/data/depgraph.jsonl lake env lean ../../rh-review/scripts/DepGraph.lean)
 python scripts/graph.py
 ```
+
+## How to cite
+
+If you use the atlas or its register, please cite the paper:
+
+> Ahmad Hassanat. *The Riemann Proof Atlas: organising a distributed human audit of a Lean 4
+> development that targets Mathlib's Riemann hypothesis.* arXiv:2612.08225, 2026.
+> <https://arxiv.org/abs/2612.08225>
+
+```bibtex
+@misc{hassanat2026atlas,
+  author        = {Hassanat, Ahmad},
+  title         = {The {Riemann} Proof Atlas: organising a distributed human audit of a {Lean} 4 development that targets {Mathlib}'s {Riemann} hypothesis},
+  year          = {2026},
+  eprint        = {2612.08225},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2612.08225}
+}
+```
+
+The paper describes the method and the pilot. Lean kernel-checked. The Atlas's structured human audit is pending.
 
 ## Credits and licences
 
