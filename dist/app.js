@@ -7,7 +7,7 @@ const view = document.querySelector('#step');
 const search = document.querySelector('#search');
 const repo = (typeof atlasConfig === 'object' && /^[\w.-]+\/[\w.-]+$/.test(atlasConfig.repo) && !atlasConfig.repo.startsWith('OWNER/')) ? atlasConfig.repo : null;
 let units = new Map(), unitList = [], summary = {}, register = {records: [], requiredApprovals: 2, coverage: null};
-let leanEvidence, buildReport, statement;
+let leanEvidence, buildReport, statement, certificate;
 
 const labels = {waiting: 'Awaiting review', partial: 'Review recorded', gap: 'Open gap', covered: 'Review threshold met'};
 const route = () => {
@@ -110,7 +110,10 @@ function dashboard() {
       `${count('partial')} with a review in progress. ${cov.openGaps.length} open gaps. ` +
       `The register requires approvals from ${register.requiredApprovals} different reviewers and no recorded open gap. Each GitHub account counts once, and so does each signed reviewer whose emailed review a maintainer filed.`}),
     register.identitiesVerified ? '' : el('p', {className: 'small', textContent: 'Local preview: reviewer identities have not been checked against GitHub.'}),
-    el('p', {className: 'small'}, `${register.records.length} reviews recorded · `, el('a', {href: 'reviews.json', textContent: 'download the register (JSON)'})));
+    el('p', {className: 'small'}, `${register.records.length} reviews recorded · `, el('a', {href: 'reviews.json', textContent: 'download the register (JSON)'})),
+    certificate ? el('p', {className: 'small', title: certificate.scope},
+      `Audit certificate: ${certificate.status}. ${certificate.statement} It certifies coverage and composition, not the mathematics. `,
+      el('a', {href: 'certificate.json', textContent: `sha256:${certificate.fingerprint.slice(0, 12)}…`})) : '');
 }
 
 const show = (...items) => view.replaceChildren(...items.filter(x => x !== null && x !== undefined && x !== ''));
@@ -279,12 +282,13 @@ const load = path => fetch(path, {cache: 'no-cache'}).then(r => r.ok ? r.json() 
 search.addEventListener('input', tree);
 window.addEventListener('hashchange', () => { render(); focusContent(); });
 render();
-Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json'), load('statement.json')]).then(([u, rv, ev, br, sj]) => {
+Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json'), load('statement.json'), load('certificate.json')]).then(([u, rv, ev, br, sj, ce]) => {
   if (u.status === 'fulfilled') { summary = u.value.summary; stepMeta = u.value.steps; unitList = u.value.units; units = new Map(unitList.map(x => [x.id, x])); }
   if (rv.status === 'fulfilled') register = rv.value;
   leanEvidence = ev.status === 'fulfilled' ? ev.value : {tasks: {}};
   if (br.status === 'fulfilled') buildReport = br.value;
   if (sj.status === 'fulfilled') statement = sj.value;
+  if (ce.status === 'fulfilled') certificate = ce.value;
   render();
   if (location.hash) focusContent();
 });

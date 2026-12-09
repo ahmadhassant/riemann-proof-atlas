@@ -4,6 +4,9 @@ The review buttons need the repository that hosts the review issues. It is taken
 GITHUB_REPOSITORY (set by GitHub Actions), never from a placeholder, so a fork or a renamed
 repository publishes working buttons. The register is rebuilt from reviews/ with identities
 verified against GitHub unless --no-verify is given (local previews only).
+The audit certificate (scripts/certificate.py, without the slow Lean rebuild) is written to
+certificate.json when ATLAS_PROOF_SOURCE names a clone of the pinned edition; the deploy then
+fails rather than publish a site whose certificate checks did not pass.
 """
 from pathlib import Path
 import json
@@ -15,6 +18,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 import reviews  # noqa: E402
+import certificate  # noqa: E402
 
 FILES = ['index.html', 'style.css', 'app.js', 'proof.js', 'units.json', 'lean-evidence.json', 'statement.json']
 
@@ -31,6 +35,14 @@ def assemble(repo, out, fetch):
     shutil.copy(ROOT / 'data' / 'build-report.json', out / 'build-report.json')
     (out / 'config.js').write_text('const atlasConfig = ' + json.dumps({'repo': repo}) + ';\n', encoding='utf-8')
     reviews.collect(fetch=fetch, out=out / 'reviews.json')
+    source = os.environ.get('ATLAS_PROOF_SOURCE')
+    if source:
+        try:
+            cert = certificate.build(source, ROOT / 'data' / 'depgraph.jsonl.gz', skip_build=True, fetch=fetch)
+        except certificate.Failure as e:
+            raise SystemExit(f'Audit certificate not issued: {e}')
+        (out / 'certificate.json').write_text(json.dumps(cert, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+        print(cert['status'], 'sha256:' + cert['fingerprint'])
 
 
 if __name__ == '__main__':

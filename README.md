@@ -79,6 +79,26 @@ requires explicit coverage of its theorem statements and the additional argument
 A GitHub Action reads the issue and saves it as `reviews/issue-<n>.json`. It then republishes the site and closes the issue. The Action re-reads the issue on every edit or label change, so the record always matches the issue as it is now. Maintainers remove a review by labelling its issue `rejected`. A record can also arrive by pull request, but it is only published if its reviewer, target, verdict, notes, consent and date match its source issue exactly. Every push to the default branch republishes the site.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Audit certificate
+
+`python scripts/certificate.py` aggregates the reviews into one deterministic manifest and a SHA-256
+fingerprint, so anyone can reproduce the audit's status from the same inputs. It checks three things:
+
+1. **Pinned code.** Every unit's file is hashed from the commit object of the readable edition at
+   `72fead1`, and every review is for that revision.
+2. **Full coverage.** The 803 units (802 files and the statement pilot unit) are exactly the files
+   whose declarations the headline theorems use, and every file imported by `Main` is accounted for.
+   (One imported file, `New.Spanning.RemainingTerms.Denominators`, contributes no declaration to the
+   proof and is not a unit.) A unit is complete after approvals from two distinct reviewers and no
+   open gap, by the same rule as the site.
+3. **Composition.** It rebuilds the proof with Lake and confirms that the headline theorems use only
+   `propext`, `Classical.choice` and `Quot.sound`. `--skip-build` uses the recorded build report
+   instead and says so.
+
+The status line reads "N of 803 units complete". The certificate covers coverage and composition,
+not the mathematics: whether each unit is correct rests on the reviewers' reports. The Tests
+workflow and every site deploy run it without the rebuild, and the site shows its status line.
+
 ## Repository layout
 
 | Path | Contents |
@@ -86,7 +106,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | `dist/` | The static site: `index.html`, `app.js`, `proof.js` (reading map), `units.json` (review units), `reviews.json` (register), `lean-evidence.json` |
 | `reviews/` | One JSON file per review |
 | `data/` | Build report, dependency graph (`depgraph.jsonl.gz` raw, `declarations.json.gz` per declaration) |
-| `scripts/` | `build.py` (reading map), `run_lean_checks.py` (Lean evidence), `DepGraph.lean` + `graph.py` (dependency graph and units), `reviews.py` (register), `statement.py` (the statement pilot unit, quoted from pinned Mathlib) |
+| `scripts/` | `build.py` (reading map), `run_lean_checks.py` (Lean evidence), `DepGraph.lean` + `graph.py` (dependency graph and units), `reviews.py` (register), `statement.py` (the statement pilot unit, quoted from pinned Mathlib), `certificate.py` (audit certificate) |
 | `.github/` | Issue form and the workflows that record reviews and publish the site |
 
 ## Reproduce
@@ -98,6 +118,7 @@ python scripts/build.py
 python scripts/run_lean_checks.py --build
 (cd ../grh-lean/grh && DEPGRAPH_OUT=../../rh-review/data/depgraph.jsonl lake env lean ../../rh-review/scripts/DepGraph.lean)
 python scripts/graph.py
+python scripts/certificate.py
 ```
 
 ## How to cite

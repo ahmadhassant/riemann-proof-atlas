@@ -6,3 +6,5 @@ site/
 dist/config.js
 dist/reviews.json
 .openai/
+dist/certificate.json
+_proof/

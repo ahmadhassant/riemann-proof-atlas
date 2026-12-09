@@ -36,9 +36,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Assemble the site
+      - name: Check out the pinned readable edition (for the audit certificate)
+        uses: actions/checkout@v4
+        with:
+          repository: lsernau/grh-lean
+          ref: 72fead102f663d5c7a407964a13dc0cf9d977207
+          path: _proof/grh-lean
+          persist-credentials: false
+      - name: Assemble the site and its audit certificate
         env:
           GH_TOKEN: ${{ github.token }}
+          ATLAS_PROOF_SOURCE: _proof/grh-lean
         run: python scripts/assemble_site.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
