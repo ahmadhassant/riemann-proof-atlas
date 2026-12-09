@@ -12,17 +12,23 @@ fingerprint of that manifest. Anyone with the same inputs gets the same fingerpr
    is recorded. Every review is for that revision. Line endings of a Windows checkout do not matter.
 2. Full coverage. The review units are exactly the files whose declarations the five headline
    theorems use (compiled dependency graph), plus the statement pilot unit. Every file in the import
-   closure of Main is either a unit or listed as imported with no declaration used. A unit is
-   complete after approvals from REQUIRED_APPROVALS distinct reviewers (reviews.reviewer_key: the
+   closure of Main is either a unit or listed as imported with no declaration used. A unit meets
+   the review threshold after approvals from REQUIRED_APPROVALS distinct reviewers (reviews.reviewer_key: the
    signed name for a review filed on someone's behalf, else the GitHub login) and no open gap.
    The rule is reviews.Register.coverage, the same code that drives the site.
 3. Composition. `lake build` of the pinned checkout, then `#print axioms` on the headline theorems:
    only propext, Classical.choice and Quot.sound are allowed. --skip-build uses the axioms recorded
    in data/build-report.json and says so.
 
+Its measure is unit coverage: how many units meet the review threshold. Full unit coverage is not
+a completed audit. CONTRIBUTING.md ("How the mathematical audit will finish") also requires the
+mathematical handoffs to be checked and the frozen manuscript to be read end to end. The
+certificate reports that final review as pending until a final coverage audit (kind `audit`, on
+`rh`, round 3) is recorded, and only then says the audit is complete.
+
 It certifies coverage and composition, not the mathematics: whether each unit is correct rests on
-the reviewers' reports. Exit code 0 when every integrity check passes (audit complete or not), 1 if
-one fails, and with --require-complete also 1 while the audit is incomplete.
+the reviewers' reports. Exit code 0 when every integrity check passes (whatever the coverage), 1 if
+one fails, and with --require-full-coverage also 1 while some unit is below the threshold.
 """
 from hashlib import sha1, sha256
 from pathlib import Path
@@ -33,7 +39,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -45,10 +50,17 @@ SRC = 'grh/src'
 ROOTS = ['riemannHypothesis', 'riemannZeta_eq_zero_re', 'LFunction_ne_zero_of_half_lt_re',
          'LFunction_eq_zero_re', 'LFunction_eq_zero_re_of_isPrimitive']
 ALLOWED_AXIOMS = ['Classical.choice', 'Quot.sound', 'propext']
-FORMAT = 'riemann-proof-atlas/audit-certificate/1'
-INCOMPLETE = "Lean kernel-checked. The Atlas's structured human audit is pending."
-COMPLETE = ("Lean kernel-checked. The Atlas's structured human audit is complete: every unit has "
-            "approvals from two distinct reviewers and no open gap.")
+FORMAT = 'riemann-proof-atlas/audit-certificate/2'
+PENDING = "Lean kernel-checked. The Atlas's structured human audit is pending."
+FULL_COVERAGE = ("Lean kernel-checked. Every unit has approvals from two distinct reviewers and no open gap. "
+                 "The Atlas's structured human audit is pending: the handoff checks and the end-to-end "
+                 "reading of the frozen manuscript are still to be recorded.")
+COMPLETE = ("Lean kernel-checked. The Atlas's structured human audit is complete: every unit has approvals "
+            "from two distinct reviewers and no open gap, and the final coverage audit is recorded (issue #{issue}).")
+FINAL_REVIEW = ['every mathematical handoff checked (CONTRIBUTING.md, step 3)',
+                'gaps reconciled and the manuscript frozen with the review evidence (step 5)',
+                'independent end-to-end reading of the frozen manuscript (step 6)',
+                'final coverage audit recorded on rh (round 3)']
 SCOPE = ('This certificate confirms coverage and composition: which pinned code was reviewed, by whom, '
          'and that the reviewed units together make up the whole proof. It does not check the '
          "mathematics itself; that rests on the reviewers' reports.")
@@ -158,12 +170,12 @@ def rebuild_axioms(source, lake):
         raise Failure('to rebuild, the proof checkout must have no modified tracked files')
     print('Rebuilding with Lake (already-built files are only re-checked) ...', flush=True)
     subprocess.run([lake, 'build'], cwd=project, check=True)
+    # The probe goes to Lean on stdin, so no temporary file is needed (a locked-down Windows %TEMP%
+    # made the earlier temporary-file probe fail). Importing Main takes several minutes.
     probe_source = 'import Main\n\n' + ''.join(f'#print axioms {r}\n' for r in ROOTS)
-    with tempfile.TemporaryDirectory(prefix='atlas-cert-') as d:
-        probe = Path(d) / 'Axioms.lean'
-        probe.write_text(probe_source, encoding='utf-8')
-        result = subprocess.run([lake, 'env', 'lean', str(probe)], cwd=project, capture_output=True,
-                                text=True, encoding='utf-8', errors='replace')
+    print('Probing axioms (loading Main takes a few minutes) ...', flush=True)
+    result = subprocess.run([lake, 'env', 'lean', '--stdin'], cwd=project, input=probe_source,
+                            capture_output=True, text=True, encoding='utf-8', errors='replace')
     if result.returncode != 0:
         raise Failure('axiom probe failed:\n' + result.stdout + result.stderr)
     axioms = {}
@@ -234,7 +246,7 @@ def build(source, graph, skip_build=True, lake='lake', fetch=None):
         reviewers = {}
         for r in approvals:
             reviewers.setdefault(reviews.reviewer_key(r), display(r))
-        e = dict(unit=unit, complete=status[unit] == 'covered',
+        e = dict(unit=unit, atThreshold=status[unit] == 'covered',
                  reviewers=sorted(reviewers.values(), key=str.casefold),
                  approvalIssues=sorted(r['issue'] for r in approvals),
                  openGapIssues=sorted(r['issue'] for r in rs if r['id'] in open_gaps))
@@ -261,19 +273,30 @@ def build(source, graph, skip_build=True, lake='lake', fetch=None):
         edition=dict(repository=EDITION, revision=REVISION, directory=SRC, lean=toolchain, mathlib=mathlib),
         rule=dict(requiredApprovals=reviews.REQUIRED_APPROVALS,
                   reviewer='signed name for a review filed on behalf of an email reviewer, else the GitHub login',
-                  openGaps='a unit with an open gap is not complete'),
+                  openGaps='a unit with an open gap is below the threshold'),
         composition=dict(theorems=ROOTS, axioms=axioms, allowedAxioms=ALLOWED_AXIOMS,
                          importClosureOfMain=len(closure), filesUsedByTheorems=len(used),
                          importedButUnused=unused,
                          dependencyGraphSha256=lf_digest_gz(graph)),
         units=entries)
     fingerprint = sha256(canonical(certified)).hexdigest()
-    complete = sum(e['complete'] for e in entries)
+    covered = sum(e['atThreshold'] for e in entries)
     total = len(entries)
+    full = covered == total
+    final = [r for r in accepted if r['kind'] == 'audit']   # validate() admits one only once rh is covered
+    complete = full and bool(final)
+    if complete:
+        statement = COMPLETE.format(issue=final[-1]['issue'])
+    else:
+        statement = FULL_COVERAGE if full else PENDING
     return dict(
-        status=f'{complete} of {total} units complete',
-        unitsComplete=complete, unitsTotal=total, auditComplete=complete == total,
-        statement=COMPLETE if complete == total else INCOMPLETE,
+        status=f'Unit coverage: {covered} of {total} units meet the review threshold',
+        unitsAtThreshold=covered, unitsTotal=total, fullUnitCoverage=full,
+        finalReview=dict(status='recorded' if complete else 'pending',
+                         auditIssues=sorted(r['issue'] for r in final),
+                         requires=FINAL_REVIEW),
+        auditComplete=complete,
+        statement=statement,
         scope=SCOPE,
         fingerprint=fingerprint,
         checks=dict(pinnedCode='passed', coverage='passed', composition='passed',
@@ -309,7 +332,9 @@ def summary(cert):
             gaps = f", open gaps {e['openGapIssues']}" if e['openGapIssues'] else ''
             lines.append(f"    {e['unit']}: {len(e['reviewers'])} of {c['rule']['requiredApprovals']} "
                          f"({', '.join(e['reviewers'])}; issues {', '.join('#%d' % i for i in e['approvalIssues'])}{gaps})")
-    lines += ['', f"  {cert['status']}", f"  {cert['statement']}", f"  {cert['scope']}",
+    lines += ['', f"  {cert['status']}",
+              f"  Final review {cert['finalReview']['status']}: " + '; '.join(cert['finalReview']['requires']),
+              f"  {cert['statement']}", f"  {cert['scope']}",
               f"  Fingerprint  sha256:{cert['fingerprint']}"]
     return '\n'.join(lines)
 
@@ -323,7 +348,7 @@ def main(argv=None):
     parser.add_argument('--lake', default=default_lake())
     parser.add_argument('--verify', action='store_true', help='check each review against its GitHub issue (gh, GITHUB_REPOSITORY)')
     parser.add_argument('--out', default=str(ROOT / 'dist' / 'certificate.json'))
-    parser.add_argument('--require-complete', action='store_true', help='exit 1 while the audit is incomplete')
+    parser.add_argument('--require-full-coverage', action='store_true', help='exit 1 while some unit is below the threshold')
     args = parser.parse_args(argv)
     graph = Path(args.graph) if args.graph else ROOT / 'data' / 'depgraph.jsonl.gz'
     fetch = None
@@ -341,7 +366,7 @@ def main(argv=None):
     out.write_text(json.dumps(cert, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
     print(summary(cert))
     print(f'  Written to   {out}')
-    return 1 if args.require_complete and not cert['auditComplete'] else 0
+    return 1 if args.require_full_coverage and not cert['fullUnitCoverage'] else 0
 
 
 if __name__ == '__main__':

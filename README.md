@@ -89,14 +89,18 @@ fingerprint, so anyone can reproduce the audit's status from the same inputs. It
 2. **Full coverage.** The 803 units (802 files and the statement pilot unit) are exactly the files
    whose declarations the headline theorems use, and every file imported by `Main` is accounted for.
    (One imported file, `New.Spanning.RemainingTerms.Denominators`, contributes no declaration to the
-   proof and is not a unit.) A unit is complete after approvals from two distinct reviewers and no
-   open gap, by the same rule as the site.
+   proof and is not a unit.) A unit meets the review threshold after approvals from two distinct
+   reviewers and no open gap, by the same rule as the site.
 3. **Composition.** It rebuilds the proof with Lake and confirms that the headline theorems use only
    `propext`, `Classical.choice` and `Quot.sound`. `--skip-build` uses the recorded build report
    instead and says so.
 
-The status line reads "N of 803 units complete". The certificate covers coverage and composition,
-not the mathematics: whether each unit is correct rests on the reviewers' reports. The Tests
+Its measure is unit coverage, and the status line reads "Unit coverage: N of 803 units meet the
+review threshold". Full unit coverage is not a completed audit: the handoff checks, the frozen
+manuscript and its independent end-to-end reading ([CONTRIBUTING.md](CONTRIBUTING.md)) remain, and
+the certificate reports them as pending until the final coverage audit is recorded on `rh`. The
+certificate covers coverage and composition, not the mathematics: whether each unit is correct
+rests on the reviewers' reports. The Tests
 workflow and every site deploy run it without the rebuild, and the site shows its status line.
 
 ## Repository layout

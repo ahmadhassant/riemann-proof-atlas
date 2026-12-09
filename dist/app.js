@@ -112,7 +112,7 @@ function dashboard() {
     register.identitiesVerified ? '' : el('p', {className: 'small', textContent: 'Local preview: reviewer identities have not been checked against GitHub.'}),
     el('p', {className: 'small'}, `${register.records.length} reviews recorded · `, el('a', {href: 'reviews.json', textContent: 'download the register (JSON)'})),
     certificate ? el('p', {className: 'small', title: certificate.scope},
-      `Audit certificate: ${certificate.status}. ${certificate.statement} It certifies coverage and composition, not the mathematics. `,
+      `Audit certificate. ${certificate.status}. ${certificate.statement} The certificate checks coverage and composition, not the mathematics. `,
       el('a', {href: 'certificate.json', textContent: `sha256:${certificate.fingerprint.slice(0, 12)}…`})) : '');
 }
 
