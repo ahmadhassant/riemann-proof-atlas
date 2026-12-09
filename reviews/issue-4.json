@@ -1,0 +1,14 @@
+{
+  "id": "issue-4",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "New.Main",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Fausto Galetto (Word files, kept by the maintainer): first version 8 December 2026, revised version 9 December 2026, which adds the answer to Q5 and consent to CC BY 4.0. Filed on his behalf with his permission to publish. It answers the six questions of the unit note \"From non-vanishing in Re s > 1/2 to zeros on the critical line\" (plain-mathematics explanation of New.Main, 5 December 2026, 3 pages).\n\n**Q1. Lemma A.** YES. Given M4, no step is missing or wrongly justified.\n\n**Q2. Lemma B.** YES.\n\n**Q3. The hypothesis.** YES. Definition 1 states the half-plane form of GRH for Dirichlet L-functions faithfully.\n\n**Q4. Conventions.** OK. They cannot make the conclusion stronger than what is classically true.\n\n**Q5. Clarity.** No problem, but it would be useful to provide the relation between L(s,χ) and L(1−s,χ̄), with the extra Euler factors 1−χ(p)p^(−s).\n\n**Q6. Conclusion.** The note I got is ACCEPTABLE; you can PUBLISH it. My review can be published under the CC BY 4.0 licence, with my name in papers about ATLAS.\n\nSigned: Fausto Galetto, Independent Researcher, Former Professor at Politecnico of Turin, Italy. 2026 December 09.\n\nScope: this review checks the argument of the note, which takes the Mathlib facts M1 to M5 and the separate Atlas unit Lib.Analytic.ZeroSymmetry (input S) as given. It is not a review of those inputs.",
+  "signature": null,
+  "onBehalfOf": "Fausto Galetto, Independent Researcher, Former Professor at Politecnico of Turin, Italy",
+  "issue": 4,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-09T16:16:33Z"
+}
