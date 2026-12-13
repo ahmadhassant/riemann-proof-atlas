@@ -1,0 +1,14 @@
+{
+  "id": "issue-5",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.Analytic.Landau",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Emad A. Az-Zo'bi on 10 December 2026, filed on his behalf. It answers the questions of the unit note \"Landau's lemma and the absence of poles\" (plain-mathematics explanation of Lib.Analytic.Landau, 9 December 2026, 4 pages).\n\n**Q1-Q4. Correctness.** \"The proof of Theorem 1 appears sound under the stated assumptions; the construction of the measure, the reasoning employing Taylor series, the determination of the sign of residue, and the final application of the identity theorem are all correct and complete.\"\n\n**Q5. Clarity.** Two minor presentation remarks: (1) in Section 2, say that S(mu), if non-empty, is an interval unbounded to the right (Lemma 2 shows it is non-empty for the measure used); (2) in Lemma 5, note that both functions are holomorphic at every real x > a close to a, so equality on a punctured neighbourhood gives equality at x itself by continuity. Both are incorporated in version 1.1 of the note (10 December 2026).\n\n**Q6. Consent.** [fill in from his reply: permission to publish in the register, CC BY 4.0, citation with his name]\n\nSigned: Emad A. Az-Zo'bi, Ph.D., Professor of Mathematics, Dept. of Mathematics and Statistics, Mutah University, Al-Karak, Jordan. 2026 December 10.\n\nScope: this review checks the argument of the note, which takes the Mathlib facts M1 to M5 and the definition New.IsPolar as given. It does not cover the application of the theorem to L-functions (unit New.Reduction.Zeros.Criterion).",
+  "signature": null,
+  "onBehalfOf": "Emad A. Az-Zo'bi, Professor of Mathematics, Dept. of Mathematics and Statistics, Mutah University, Jordan",
+  "issue": 5,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-13T18:34:00Z"
+}
