@@ -13,7 +13,19 @@ The proof compiles, and its five headline theorems use only Lean's three standar
 (`propext`, `Classical.choice`, `Quot.sound`). The readable edition has about 300,000 lines of
 code, or 477,000 lines including comments and blank lines; the line counts on the site are of
 the second kind. That is too long for one person to review alone. The atlas indexes **802 review
-units, one per source file**, each under 1,500 lines.
+units, one per source file**, each under 1,500 lines, plus the pilot unit `statement` (803 in
+all, the count used by the audit certificate). The root file imports 803 files; one of them,
+`New.Spanning.RemainingTerms.Denominators`, is not used by the proof and is not a unit.
+
+## Review a unit
+
+No Lean or Mathlib knowledge is needed. For a unit you review we provide a plain-mathematics
+note, written like a short paper, with the questions a reviewer answers; the published notes are
+in [`docs/notes/`](docs/notes/). Submit with the **Write a review** button on the unit's page of
+the [atlas](https://ahmadhassant.github.io/riemann-proof-atlas/), or email a signed review to
+hasanat@mutah.edu.jo and a maintainer files it on your behalf. Every review is credited by name in
+the Atlas's public register, and reviewers who complete two units are invited to co-author the
+results paper. To volunteer, write to the same address.
 
 ## What this does and does not establish
 

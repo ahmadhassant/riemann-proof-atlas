@@ -568,3 +568,37 @@ class EmailReviewsOnBehalf(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SiteAuditFixes(unittest.TestCase):
+    """Fixes from the external site audit of 14 Dec 2026."""
+    APP = (ROOT / 'dist' / 'app.js').read_text(encoding='utf-8')
+
+    def test_every_listed_note_is_published(self):
+        import re as _re
+        block = self.APP.split('const NOTES = new Set([', 1)[1].split('])', 1)[0]
+        ids = _re.findall(r"'([^']+)'", block)
+        self.assertGreater(len(ids), 10)
+        known = {u['id'] for u in json.loads((ROOT / 'dist' / 'units.json').read_text(encoding='utf-8'))['units']} | {'statement'}
+        for i in ids:
+            self.assertIn(i, known, i)
+            self.assertTrue((ROOT / 'docs' / 'notes' / f'{i}.pdf').exists(), i)
+        self.assertEqual(sorted(p.stem for p in (ROOT / 'docs' / 'notes').glob('*.pdf')), sorted(ids))
+
+    def test_site_ships_the_docs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'site'
+            assemble_site.assemble('someone/riemann-proof-atlas', out, None)
+            self.assertTrue((out / 'docs' / 'reviewer-guide.pdf').exists())
+            self.assertTrue((out / 'docs' / 'notes' / 'statement.pdf').exists())
+
+    def test_no_review_recorded_label_from_dependencies(self):
+        self.assertNotIn("'Review recorded'", self.APP)
+        self.assertIn('Prerequisites partly reviewed', self.APP)
+        self.assertNotIn('.slice(0, 60)', self.APP)
+
+    def test_coauthor_wording_and_no_deadlines(self):
+        site = (ROOT / 'dist' / 'index.html').read_text(encoding='utf-8') + self.APP
+        self.assertIn('reviewers who complete two units are invited to co-author the results paper', site)
+        for word in ('deadline', 'weeks', 'by the end of'):
+            self.assertNotIn(word, site.lower())

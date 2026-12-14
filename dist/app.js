@@ -5,17 +5,41 @@
 const steps = new Map(proof.map(n => [n.id, n]));
 const view = document.querySelector('#step');
 const search = document.querySelector('#search');
+const filter = document.querySelector('#filter');
 const repo = (typeof atlasConfig === 'object' && /^[\w.-]+\/[\w.-]+$/.test(atlasConfig.repo) && !atlasConfig.repo.startsWith('OWNER/')) ? atlasConfig.repo : null;
 let units = new Map(), unitList = [], summary = {}, register = {records: [], requiredApprovals: 2, coverage: null};
 let leanEvidence, buildReport, statement, certificate;
+// Set once the downloads have settled; `failed` names the files that could not be loaded.
+let loaded = false;
+const failed = new Set();
 
-const labels = {waiting: 'Awaiting review', partial: 'Review recorded', gap: 'Open gap', covered: 'Review threshold met'};
+const CONTACT = 'hasanat@mutah.edu.jo';
+const STATEMENT_TITLE = 'Pilot · Does the formal statement say RH?';
+// Plain-mathematics notes (docs/notes/<unit>.pdf). Each explains one unit without Lean and
+// ends with the questions a reviewer answers. Add a unit here when its note is published.
+const NOTES = new Set(['statement', 'New.Main', 'Lib.Analytic.Landau', 'Lib.Analytic.EntireLFunction',
+  'Lib.Analytic.ZeroSymmetry', 'Lib.Analytic.DirichletTheta', 'Lib.Analytic.PolyaVinogradov',
+  'Lib.Analytic.PrimeNumberTheorem.LFunctionGrowth', 'Lib.Analytic.PrimeNumberTheorem.Tauberian',
+  'Lib.Analytic.PrimeNumberTheorem.ZeroFreeRegion', 'Lib.ClassField.Global.Chebotarev',
+  'Lib.General.Analysis.MeanValueAndTaylor', 'Lib.General.LinearAlgebra.GramDeterminant',
+  'Lib.General.LinearAlgebra.MatrixNormBounds', 'Lib.General.Measure.FibreMeasure',
+  'Lib.General.Measure.IdempotentKernel']);
+const noteUrl = id => `docs/notes/${encodeURIComponent(id)}.pdf`;
+const CREDIT = 'Every review is credited by name in the Atlas’s public register, and reviewers who complete two units are invited to co-author the results paper.';
+
+// Status keys and their colours. A step's status combines its own reviews with those of
+// everything it depends on, so a step whose files have reviews but which has none of its own
+// is "prerequisites partly reviewed", never "review recorded".
+const legend = {waiting: 'Awaiting direct review', prereq: 'Prerequisites partly reviewed', partial: 'Direct review recorded', gap: 'Open gap', covered: 'Review threshold met'};
+const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 const route = () => {
-  const hash = decodeURIComponent(location.hash.slice(1));
+  let hash = location.hash.slice(1);
+  try { hash = decodeURIComponent(hash); } catch { /* malformed escape: use the raw fragment */ }
   if (hash.startsWith('unit/')) return {kind: 'unit', id: hash.slice(5)};
-  if (hash.startsWith('library')) return {kind: 'library', id: hash.slice(8)};
+  if (hash === 'library' || hash.startsWith('library/')) return {kind: 'library', id: hash.slice(8)};
   if (hash === 'about') return {kind: 'about'};
   if (hash === 'statement') return {kind: 'statement'};
+  if (hash === 'volunteer') return {kind: 'volunteer'};
   return {kind: 'step', id: steps.has(hash) ? hash : 'rh'};
 };
 const el = (tag, props = {}, ...children) => {
@@ -24,7 +48,11 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const reviewUrl = target => `https://github.com/${repo}/issues/new?template=review.yml&labels=review&title=${encodeURIComponent('Review: ' + target)}&target=${encodeURIComponent(target)}`;
+const mailto = (subject, body) => `mailto:${CONTACT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+const volunteerMail = () => mailto('Volunteer as an Atlas reviewer',
+  'Name:\nAffiliation:\nAreas of mathematics I work in:\nA unit I would like to review (optional):\n');
 const folderOf = id => id.split('.').slice(0, 2).join('.');
+const stepTitle = id => steps.get(id)?.title || id;
 
 // ---- Coverage -------------------------------------------------------------------------
 // Coverage is computed by scripts/reviews.py and shipped in reviews.json; the site only shows it.
@@ -37,18 +65,56 @@ function coverage() {
     if (!byStep.has(u.primaryStep)) byStep.set(u.primaryStep, []);
     byStep.get(u.primaryStep).push(u.id);
   }
-  return {openGaps: register.records.filter(r => c.openGaps.includes(r.id)),
-    unitStatus: new Map(Object.entries(c.units)), stepStatus: new Map(Object.entries(c.steps)),
-    byStep, library: c.library, approvals: c.approvals};
+  const direct = new Map();
+  for (const r of register.records) direct.set(r.target, (direct.get(r.target) || 0) + 1);
+  return {openGaps: register.records.filter(r => (c.openGaps || []).includes(r.id)),
+    unitStatus: new Map(Object.entries(c.units || {})), stepStatus: new Map(Object.entries(c.steps || {})),
+    byStep, library: c.library, approvals: c.approvals || {}, statement: c.statement || 'waiting', direct};
 }
 let cov = coverage();
+const registerReady = () => loaded && !failed.has('reviews.json') && !!register.coverage;
+const approvalsOf = target => cov.approvals[target] || 0;
+const approvalText = target => `${approvalsOf(target)}/${register.requiredApprovals} approvals`;
+
+// The status shown for a target: {key, text}, or null while the register is unavailable.
+// Units (files) and the statement have no prerequisites, so their status is their own.
+function unitState(id) {
+  if (!registerReady()) return null;
+  const s = id === 'statement' ? cov.statement : cov.unitStatus.get(id) || 'waiting';
+  if (s === 'gap') return {key: 'gap', text: `Open gap reported · ${approvalText(id)}`};
+  if (s === 'covered') return {key: 'covered', text: `Review threshold met · ${approvalText(id)}`};
+  if (s === 'partial') return {key: 'partial', text: `Direct review recorded · ${approvalText(id)}`};
+  return {key: 'waiting', text: `Awaiting first review · ${approvalText(id)}`};
+}
+// Steps: the register's status combines the step with everything below it. Only reviews of
+// the step itself count as a direct review.
+function stepState(id) {
+  if (!registerReady()) return null;
+  const s = cov.stepStatus.get(id) || 'waiting';
+  const own = cov.direct.get(id) || 0;
+  const ownGap = cov.openGaps.some(g => g.target === id);
+  if (s === 'gap') return {key: 'gap', text: ownGap ? 'Open gap' : 'Open gap in a prerequisite'};
+  if (s === 'covered') return {key: 'covered', text: 'Review threshold met'};
+  if (own) return {key: 'partial', text: `Direct review recorded · ${approvalText(id)}`};
+  if (s === 'partial') return {key: 'prereq', text: 'Prerequisites partly reviewed', long: 'Awaiting direct review · prerequisites partly reviewed'};
+  return {key: 'waiting', text: 'Awaiting direct review'};
+}
+function libraryState() {
+  if (!registerReady()) return null;
+  const files = cov.byStep.get('shared') || [];
+  const reviewed = files.filter(id => (cov.unitStatus.get(id) || 'waiting') !== 'waiting').length;
+  if (cov.library === 'gap') return {key: 'gap', text: 'Open gap in a file'};
+  if (cov.library === 'covered') return {key: 'covered', text: 'Review threshold met'};
+  if (reviewed) return {key: 'prereq', text: `${reviewed} of ${plural(files.length, 'file')} reviewed`};
+  return {key: 'waiting', text: 'Awaiting review'};
+}
 
 // ---- Navigation -----------------------------------------------------------------------
-function badge(status) {
-  return status ? el('span', {className: 'branch-status', textContent: labels[status]}) : null;
+function badge(state) {
+  return state ? el('span', {className: 'branch-status', textContent: state.text}) : null;
 }
-function stepLink(id, status) {
-  const a = el('a', {href: '#' + id, textContent: steps.get(id).title}, badge(status));
+function stepLink(id) {
+  const a = el('a', {href: '#' + id, textContent: stepTitle(id)}, badge(stepState(id)));
   const r = route();
   if (r.kind === 'step' && r.id === id) a.setAttribute('aria-current', 'page');
   return a;
@@ -56,9 +122,8 @@ function stepLink(id, status) {
 function stepList(ids, nested) {
   const ul = el('ul');
   for (const id of ids) {
-    const status = cov.stepStatus.get(id);
-    const li = el('li', {className: 'branch'}, stepLink(id, status));
-    li.dataset.status = status;
+    const li = el('li', {className: 'branch'}, stepLink(id));
+    li.dataset.status = stepState(id)?.key || '';
     if (nested && steps.get(id).deps.length) li.append(stepList(steps.get(id).deps, true));
     ul.append(li);
   }
@@ -66,51 +131,100 @@ function stepList(ids, nested) {
 }
 function unitLink(id) {
   const u = units.get(id);
-  const status = cov.unitStatus.get(id);
+  const state = unitState(id);
   const li = el('li', {className: 'unit'}, el('a', {href: '#unit/' + encodeURIComponent(id)},
-    el('code', {textContent: id}), u?.title ? ' · ' + u.title : '', badge(status)));
-  li.dataset.status = status;
+    el('code', {textContent: id}), u?.title ? ' · ' + u.title : '',
+    NOTES.has(id) ? el('span', {className: 'has-note', textContent: ' · note available'}) : null, badge(state)));
+  li.dataset.status = state?.key || '';
   return li;
 }
+function statementLink() {
+  const state = unitState('statement');
+  const li = el('li', {className: 'branch'}, el('a', {href: '#statement', textContent: STATEMENT_TITLE}, badge(state)));
+  li.dataset.status = state?.key || '';
+  return li;
+}
+// Search results and filters are shown a page at a time, with a count, so nothing is hidden silently.
+const PAGE = 60;
+let shown = PAGE, lastQuery = null;
+const filters = {
+  all: () => true,
+  first: id => approvalsOf(id) === 0 && cov.unitStatus.get(id) !== 'gap' && !(id === 'statement' && cov.statement === 'gap'),
+  second: id => approvalsOf(id) > 0 && approvalsOf(id) < register.requiredApprovals,
+  note: id => NOTES.has(id),
+};
 function tree() {
   const query = search.value.toLowerCase().trim();
+  const mode = filters[filter?.value] ? filter.value : 'all';
   const nav = document.querySelector('#tree');
-  if (!query) {
+  if (query + '|' + mode !== lastQuery) { shown = PAGE; lastQuery = query + '|' + mode; }
+  if (!query && mode === 'all') {
     const top = stepList(['rh'], true);
-    const stStatus = register.coverage?.statement || 'waiting';
-    const st = el('li', {className: 'branch'}, el('a', {href: '#statement', textContent: 'Pilot · Does the formal statement say RH?'}, badge(stStatus)));
-    st.dataset.status = stStatus;
-    top.prepend(st);
-    const lib = el('li', {className: 'branch'}, el('a', {href: '#library', textContent: `Shared library (${(cov.byStep.get('shared') || []).length} files)`}, badge(cov.library)));
-    lib.dataset.status = cov.library;
+    top.prepend(statementLink());
+    const libState = libraryState();
+    const lib = el('li', {className: 'branch'}, el('a', {href: '#library', textContent: `Shared library (${plural((cov.byStep.get('shared') || []).length, 'file')})`}, badge(libState)));
+    lib.dataset.status = libState?.key || '';
     top.append(lib);
     nav.replaceChildren(top);
     return;
   }
-  const stepHits = proof.filter(n => [n.title, n.name, n.signature].some(v => v.toLowerCase().includes(query)));
-  const unitHits = unitList.filter(u => u.id.toLowerCase().includes(query) || u.title.toLowerCase().includes(query)).slice(0, 60);
-  nav.replaceChildren(
-    stepHits.length ? stepList(stepHits.map(n => n.id), false) : '',
+  if ((mode === 'first' || mode === 'second') && !registerReady()) {
+    nav.replaceChildren(el('p', {className: 'small', textContent: loaded ? 'The review register could not be loaded, so this filter is unavailable. Reload the page to try again.' : 'Loading the review register…'}));
+    return;
+  }
+  const keep = filters[mode];
+  const matches = (...texts) => !query || texts.some(v => String(v || '').toLowerCase().includes(query));
+  const statementHit = keep('statement') && matches(STATEMENT_TITLE, 'statement', 'RiemannHypothesis', 'riemannZeta', 'pilot');
+  const stepHits = proof.filter(n => mode !== 'note' && keep(n.id) && matches(n.title, n.name, n.signature));
+  const allUnits = unitList.filter(u => keep(u.id) && matches(u.id, u.title));
+  const unitHits = allUnits.slice(0, shown);
+  const total = allUnits.length + stepHits.length + (statementHit ? 1 : 0);
+  const head = el('p', {className: 'small result-count', textContent: total
+    ? `${plural(total, 'result')}` + (allUnits.length > unitHits.length ? `. Showing the first ${unitHits.length.toLocaleString()} of ${plural(allUnits.length, 'file')}.` : '.')
+    : (unitList.length || loaded ? 'Nothing matches.' : 'Loading the list of files…')});
+  const rest = allUnits.length - unitHits.length;
+  const more = rest > 0 ? el('button', {type: 'button', className: 'more',
+    textContent: `Show ${Math.min(PAGE, rest)} more (${rest.toLocaleString()} not shown yet)`,
+    onclick: () => { shown += PAGE; tree(); }}) : null;
+  nav.replaceChildren(head,
+    statementHit || stepHits.length ? (() => { const ul = stepList(stepHits.map(n => n.id), false); if (statementHit) ul.prepend(statementLink()); return ul; })() : '',
     unitHits.length ? el('ul', {}, ...unitHits.map(u => unitLink(u.id))) : '',
-    !stepHits.length && !unitHits.length ? 'Nothing matches.' : '');
+    more || '');
 }
 function dashboard() {
   const box = document.querySelector('#coverage');
-  if (!unitList.length) return;
+  if (!unitList.length) {
+    box.replaceChildren(loaded ? el('p', {className: 'small', textContent: 'The list of files could not be loaded. Reload the page to try again.'}) : '');
+    return;
+  }
+  if (!registerReady()) {
+    box.replaceChildren(el('h3', {textContent: 'Progress'}), el('p', {className: 'small', textContent: loaded
+      ? 'The review register (reviews.json) could not be loaded, so review progress is not shown. Reload the page to try again.'
+      : 'Loading the review register…'}));
+    return;
+  }
   const count = s => unitList.filter(u => cov.unitStatus.get(u.id) === s).length;
   const lines = s => unitList.filter(u => cov.unitStatus.get(u.id) === s).reduce((a, u) => a + u.lines, 0);
   const total = unitList.reduce((a, u) => a + u.lines, 0);
-  const covered = count('covered');
+  const allTargets = ['statement', ...unitList.map(u => u.id)];
+  const approvedUnits = allTargets.filter(id => approvalsOf(id) > 0).length;
+  const approvals = allTargets.reduce((a, id) => a + approvalsOf(id), 0);
+  const metUnits = allTargets.filter(id => unitState(id)?.key === 'covered').length;
   const bar = el('div', {className: 'progress'}, el('span', {style: `width:${(100 * lines('covered') / total).toFixed(2)}%`}));
   box.replaceChildren(
     el('h3', {textContent: 'Progress'}),
     bar,
     el('p', {className: 'small', textContent:
-      `${covered} of ${unitList.length} files meet the review threshold (${lines('covered').toLocaleString()} of ${total.toLocaleString()} lines, comments included). ` +
-      `${count('partial')} with a review in progress. ${cov.openGaps.length} open gaps. ` +
+      `${metUnits} of ${allTargets.length} review units meet the review threshold. ${plural(approvals, 'approval')} recorded so far, on ${plural(approvedUnits, 'unit')}. ` +
+      `${cov.openGaps.length} open ${cov.openGaps.length === 1 ? 'gap' : 'gaps'}.`}),
+    el('p', {className: 'small', textContent:
+      `The ${allTargets.length} review units are the ${plural(unitList.length, 'Lean file')} of the proof plus the pilot unit on the formal statement. ` +
+      `Among the files, ${count('covered')} meet the threshold (${lines('covered').toLocaleString()} of ${total.toLocaleString()} lines, comments included) and ${count('partial')} have a review in progress. ` +
       `The register requires approvals from ${register.requiredApprovals} different reviewers and no recorded open gap. Each GitHub account counts once, and so does each signed reviewer whose emailed review a maintainer filed.`}),
+    summary.unusedFiles?.length ? el('p', {className: 'small', textContent:
+      `The proof’s root file imports ${(summary.units + summary.unusedFiles.length).toLocaleString()} files. ${summary.unusedFiles.join(', ')} ${summary.unusedFiles.length === 1 ? 'is' : 'are'} imported but not used by the proof, so ${summary.unusedFiles.length === 1 ? 'it is not a review unit' : 'they are not review units'}.`}) : '',
     register.identitiesVerified ? '' : el('p', {className: 'small', textContent: 'Local preview: reviewer identities have not been checked against GitHub.'}),
-    el('p', {className: 'small'}, `${register.records.length} reviews recorded · `, el('a', {href: 'reviews.json', textContent: 'download the register (JSON)'})),
+    el('p', {className: 'small'}, `${plural(register.records.length, 'review')} recorded · `, el('a', {href: 'reviews.json', textContent: 'download the register (JSON)'})),
     certificate ? el('p', {className: 'small', title: certificate.scope},
       `Audit certificate. ${certificate.status}. ${certificate.statement} The certificate checks coverage and composition, not the mathematics. `,
       el('a', {href: 'certificate.json', textContent: `sha256:${certificate.fingerprint.slice(0, 12)}…`})) : '');
@@ -118,42 +232,97 @@ function dashboard() {
 
 const show = (...items) => view.replaceChildren(...items.filter(x => x !== null && x !== undefined && x !== ''));
 
+// ---- Review notes as Markdown ---------------------------------------------------------
+// A small, safe subset: paragraphs, bulleted and numbered lists, **bold**, *italic*, `code`
+// and http(s) links. Everything is built as DOM nodes and text; nothing is parsed as HTML.
+function inline(text) {
+  const out = [];
+  const re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])|(?<!\w)_([^_\s][^_]*?)_(?!\w)/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m[1] !== undefined) out.push(el('strong', {}, ...inline(m[1])));
+    else if (m[2] !== undefined) out.push(el('code', {textContent: m[2]}));
+    else if (m[3] !== undefined) out.push(el('a', {href: m[4], rel: 'noopener nofollow', textContent: m[3]}));
+    else out.push(el('em', {}, ...inline(m[5] ?? m[6])));
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+function markdown(text) {
+  const blocks = [];
+  for (const block of String(text || '').replace(/\r\n/g, '\n').split(/\n\s*\n/)) {
+    const lines = block.split('\n').filter(l => l.trim());
+    if (!lines.length) continue;
+    const bullet = /^\s*[-*]\s+/, number = /^\s*\d+[.)]\s+/;
+    const re = lines.every(l => bullet.test(l)) ? bullet : lines.every(l => number.test(l)) ? number : null;
+    if (re) {
+      blocks.push(el(re === bullet ? 'ul' : 'ol', {}, ...lines.map(l => el('li', {}, ...inline(l.replace(re, ''))))));
+    } else {
+      const p = el('p');
+      lines.forEach((l, i) => { if (i) p.append(el('br')); p.append(...inline(l.replace(/^#+\s+/, ''))); });
+      blocks.push(p);
+    }
+  }
+  return el('div', {className: 'review-notes'}, ...blocks);
+}
+
 // ---- Pages ----------------------------------------------------------------------------
-function records(target) {
+function records(target, none) {
+  if (!loaded) return el('p', {className: 'small', textContent: 'Loading reviews…'});
+  if (!registerReady()) return el('p', {className: 'note', textContent: 'The review register could not be loaded, so reviews are not shown here. Reload the page to try again.'});
   const list = register.records.filter(r => r.target === target);
-  if (!list.length) return el('p', {textContent: 'No reviews yet. Be the first.'});
+  if (!list.length) return el('p', {textContent: none || 'No reviews yet. Be the first.'});
   return el('div', {}, ...list.map(r => el('div', {className: 'review'},
     el('p', {className: 'small'}, ...(r.onBehalfOf
         ? [el('strong', {textContent: r.onBehalfOf}), ' (by email, filed by ', el('a', {href: `https://github.com/${r.reviewer}`, textContent: '@' + r.reviewer}), ')']
         : [el('a', {href: `https://github.com/${r.reviewer}`, textContent: '@' + r.reviewer}), r.signature ? ` (${r.signature})` : '']),
-      ` · ${r.kind}${r.resolves ? ' of ' + r.resolves : ''} · ${r.created.slice(0, 10)} · `,
-      el('a', {href: `https://github.com/${repo}/issues/${r.issue}`, textContent: '#' + r.issue}),
+      ` · ${r.kind}${r.resolves ? ' of ' + r.resolves : ''} · ${String(r.created).slice(0, 10)} · `,
+      repo ? el('a', {href: `https://github.com/${repo}/issues/${r.issue}`, textContent: '#' + r.issue}) : '#' + r.issue,
       cov.openGaps.some(g => g.id === r.id) ? el('strong', {textContent: ' · open'}) : null),
-    el('p', {textContent: r.notes}))));
+    markdown(r.notes))));
 }
 // One name for the review form everywhere, matching the reviewer guide.
 const REVIEW_BUTTON = 'Write a review';
+function emailOption(target) {
+  return el('p', {className: 'small'}, 'No GitHub account? Email your signed review to ',
+    el('a', {href: mailto(`Atlas review: ${target}`, `Unit: ${target}\nName and affiliation:\n\nReview (answers to the note's questions, or what you checked):\n\nI agree to publication of this review in the Atlas's public register under CC BY 4.0 (yes/no):\n`), textContent: CONTACT}),
+    ' and a maintainer files it in the register on your behalf, under your name. ' + CREDIT);
+}
 function reviewButton(target) {
-  if (!repo) return el('p', {className: 'note', textContent: 'Reviews open once the atlas is published on GitHub.'});
+  if (!repo) return el('div', {}, el('p', {className: 'note', textContent: 'Reviews open once the atlas is published on GitHub.'}), emailOption(target));
   return el('div', {},
     el('p', {}, el('a', {className: 'button', href: reviewUrl(target), target: '_blank', rel: 'noopener', textContent: REVIEW_BUTTON}),
       el('span', {className: 'small', textContent: ' Opens the review form on GitHub, with this page already filled in. Your GitHub account is recorded as the reviewer.'})),
-    el('p', {className: 'small', textContent: 'After you submit, a bot replies on GitHub within seconds, but the review can take up to 10 minutes to appear here. If it is not shown after that, hard-refresh this page (Ctrl+Shift+R, or Cmd+Shift+R on a Mac).'}));
+    el('p', {className: 'small', textContent: 'After you submit, a bot replies on GitHub within seconds, but the review can take up to 10 minutes to appear here. If it is not shown after that, hard-refresh this page (Ctrl+Shift+R, or Cmd+Shift+R on a Mac).'}),
+    emailOption(target));
+}
+function noteBox(id) {
+  return NOTES.has(id)
+    ? el('p', {className: 'note-link'}, el('a', {className: 'button secondary', href: noteUrl(id), target: '_blank', rel: 'noopener', textContent: 'Download the plain-mathematics note (PDF)'}),
+      el('span', {className: 'small', textContent: ' Explains this unit like a short paper, without Lean, and lists the questions a reviewer answers. No Lean or Mathlib knowledge is needed.'}))
+    : el('p', {className: 'small note-link'}, 'No plain-mathematics note for this unit yet. ',
+      el('a', {href: mailto(`Atlas: note for ${id}`, `I would like to review ${id}. Please send me a plain-mathematics note for it.\n\nName and affiliation:\n`), textContent: 'Ask for one'}),
+      ' if you would like to review it: you do not need to read Lean.');
 }
 function coverageBox(node, needed, neededLines, files, lines) {
   const own = new Set(files.map(u => u.id));
   const shared = needed.filter(id => units.get(id)?.primaryStep === 'shared');
   const elsewhere = needed.filter(id => !own.has(id) && units.get(id)?.primaryStep !== 'shared');
   const linesOf = ids => ids.reduce((a, id) => a + (units.get(id)?.lines || 0), 0);
-  const row = (label, n, l) => el('tr', {}, el('td', {textContent: label}), el('td', {textContent: `${n.toLocaleString()} ${n === 1 ? 'file' : 'files'}`}), el('td', {textContent: `${l.toLocaleString()} lines`}));
+  const row = (label, n, l) => el('tr', {}, el('td', {textContent: label}), el('td', {textContent: plural(n, 'file')}), el('td', {textContent: `${l.toLocaleString()} lines`}));
   const rows = [row('Listed below (this step only)', files.length, lines)];
   if (shared.length) rows.push(row('In the shared library', shared.length, linesOf(shared)));
   if (elsewhere.length) rows.push(row('Under prerequisite steps', elsewhere.length, linesOf(elsewhere)));
+  const reviewed = needed.filter(id => (cov.unitStatus.get(id) || 'waiting') !== 'waiting').length;
+  const met = needed.filter(id => cov.unitStatus.get(id) === 'covered').length;
   return el('div', {className: 'coverage-box'},
-    el('p', {textContent: `This step’s Lean proof uses ${needed.length.toLocaleString()} files of the proof (${neededLines.toLocaleString()} lines, comments included). Each file is reviewed once, on its own page, so they are listed in different places:`}),
+    el('p', {textContent: `This step’s Lean proof uses ${plural(needed.length, 'file')} of the proof (${neededLines.toLocaleString()} lines, comments included). Each file is reviewed once, on its own page, so they are listed in different places:`}),
     el('table', {}, el('tbody', {}, ...rows,
-      el('tr', {className: 'total'}, el('td', {textContent: 'Total this step depends on'}), el('td', {textContent: `${needed.length.toLocaleString()} files`}), el('td', {textContent: `${neededLines.toLocaleString()} lines`})))),
-    el('p', {className: 'small', textContent: `The step shows “${labels.covered}” only when the step itself, all ${needed.length.toLocaleString()} files and its prerequisite steps have each met the review threshold.`}));
+      el('tr', {className: 'total'}, el('td', {textContent: 'Total this step depends on'}), el('td', {textContent: plural(needed.length, 'file')}), el('td', {textContent: `${neededLines.toLocaleString()} lines`})))),
+    registerReady() ? el('p', {textContent: `So far ${reviewed.toLocaleString()} of these ${reviewed === 1 ? 'file has' : 'files have'} at least one review, and ${met.toLocaleString()} ${met === 1 ? 'meets' : 'meet'} the review threshold.`}) : null,
+    el('p', {className: 'small', textContent: `The step shows “${legend.covered}” only when the step itself, all ${plural(needed.length, 'file')} and its prerequisite steps have each met the review threshold.`}));
 }
 function renderStep(node) {
   const files = (cov.byStep.get(node.id) || []).map(id => units.get(id)).sort((a, b) => a.id.localeCompare(b.id));
@@ -163,8 +332,9 @@ function renderStep(node) {
   const exposition = Object.entries(meta.deps).filter(([, ok]) => !ok).map(([c]) => c);
   const needed = meta.files;
   const neededLines = needed.reduce((a, id) => a + (units.get(id)?.lines || 0), 0);
+  const state = stepState(node.id);
   show(
-    el('p', {className: 'small', textContent: `PROOF STEP · ${cov.stepStatus.get(node.id) ? labels[cov.stepStatus.get(node.id)].toUpperCase() : ''}`}),
+    el('p', {className: 'small', textContent: `PROOF STEP${state ? ' · ' + (state.long || state.text).toUpperCase() : ''}`}),
     el('h2', {textContent: node.title}),
     el('p', {textContent: node.sketch}),
     el('p', {className: 'note', textContent: node.task}),
@@ -174,39 +344,49 @@ function renderStep(node) {
     evidence,
     el('h3', {textContent: 'Prerequisite steps'}),
     node.deps.length ? stepList(node.deps, false) : el('p', {className: 'small', textContent: node.id === 'rh' ? '' : 'No further proof steps. The files below and the shared library carry the rest.'}),
-    node.id === 'rh' ? el('p', {}, el('a', {href: '#library', textContent: 'Shared library'}), ` · background results used by several steps (${(cov.byStep.get('shared') || []).length} files)`) : null,
-    exposition.length ? el('p', {className: 'note', textContent: `Exposition link${exposition.length > 1 ? 's' : ''}: ${exposition.map(c => steps.get(c).title).join(', ')}. The compiled Lean graph has no dependency path from this step’s declaration to ${exposition.length > 1 ? 'them' : 'it'}, so ${exposition.length > 1 ? 'they are' : 'it is'} shown for reading only and ${exposition.length > 1 ? 'do' : 'does'} not count toward this step’s coverage.`}) : null,
+    node.id === 'rh' ? el('p', {}, el('a', {href: '#library', textContent: 'Shared library'}), ` · background results used by several steps (${plural((cov.byStep.get('shared') || []).length, 'file')})`) : null,
+    node.id === 'rh' ? el('p', {}, el('a', {href: '#statement', textContent: STATEMENT_TITLE}), ' · the pilot unit, which this step also needs') : null,
+    exposition.length ? el('p', {className: 'note', textContent: `Exposition link${exposition.length > 1 ? 's' : ''}: ${exposition.map(stepTitle).join(', ')}. The compiled Lean graph has no dependency path from this step’s declaration to ${exposition.length > 1 ? 'them' : 'it'}, so ${exposition.length > 1 ? 'they are' : 'it is'} shown for reading only and ${exposition.length > 1 ? 'do' : 'does'} not count toward this step’s coverage.`}) : null,
     el('h3', {textContent: 'What must be reviewed for this step'}),
-    coverageBox(node, needed, neededLines, files, lines),
-    el('h3', {textContent: `Files listed under this step (${files.length} files, ${lines.toLocaleString()} lines)`}),
+    unitList.length ? coverageBox(node, needed, neededLines, files, lines) : el('p', {className: 'small', textContent: loaded ? 'The list of files could not be loaded. Reload the page to try again.' : 'Loading…'}),
+    el('h3', {textContent: `Files listed under this step (${plural(files.length, 'file')}, ${lines.toLocaleString()} lines)`}),
     files.length ? el('p', {className: 'small', textContent: 'Only the files that belong to this step alone. Files it shares with other steps are listed under the shared library or under the prerequisite step they belong to.'}) : null,
-    files.length ? el('ul', {className: 'units'}, ...files.map(u => unitLink(u.id))) : el('p', {className: 'small', textContent: 'None. This step’s inputs come from its prerequisite steps and the shared library.'}),
-    el('h3', {textContent: 'Reviews of this step'}),
-    records(node.id),
+    files.length ? el('ul', {className: 'units'}, ...files.map(u => unitLink(u.id))) : el('p', {className: 'small', textContent: unitList.length ? 'None. This step’s inputs come from its prerequisite steps and the shared library.' : ''}),
+    el('h3', {textContent: 'Direct reviews of this step'}),
+    registerReady() ? el('p', {className: 'small', textContent: `${approvalText(node.id)} for the step itself. Reviews of the files it uses are shown on each file’s page and are not repeated here.`}) : null,
+    records(node.id, 'No direct review of this step yet.'),
     reviewButton(node.id));
   renderLeanEvidence(node);
 }
 function renderUnit(id) {
   const u = units.get(id);
-  if (!u) { show(el('p', {textContent: unitList.length ? 'Unknown file.' : 'Loading…'})); return; }
-  const stepId = u.primaryStep === 'shared' ? null : u.primaryStep;
+  if (!u) {
+    show(el('p', {textContent: !loaded ? 'Loading…' : failed.has('units.json') ? 'The list of files could not be loaded. Reload the page to try again.' : `There is no review unit named “${id}”.`}),
+      loaded ? el('p', {}, el('a', {href: '#rh', textContent: 'Back to the proof tree'})) : null);
+    return;
+  }
+  const stepId = u.primaryStep === 'shared' || !steps.has(u.primaryStep) ? null : u.primaryStep;
+  const state = unitState(id);
   show(
-    el('p', {className: 'small', textContent: `REVIEW UNIT · ${labels[cov.unitStatus.get(id)].toUpperCase()}`}),
+    el('p', {className: 'small', textContent: `REVIEW UNIT${state ? ' · ' + state.text.toUpperCase() : ''}`}),
     el('h2', {textContent: u.title || id}),
-    el('p', {}, el('code', {textContent: id}), ` · ${u.lines.toLocaleString()} lines (comments included) · ${u.declarations} declarations used by the proof`),
-    el('p', {}, stepId ? 'Serves the step ' : 'Part of the ', stepId ? el('a', {href: '#' + stepId, textContent: steps.get(stepId).title}) : el('a', {href: '#library/' + folderOf(id), textContent: 'shared library'}), '.'),
-    el('p', {className: 'small'}, 'Needed by: ', ...u.reachedBy.flatMap((k, i) => [i ? ', ' : '', el('a', {href: '#' + k, textContent: steps.get(k).title})])),
+    el('p', {}, el('code', {textContent: id}), ` · ${u.lines.toLocaleString()} lines (comments included) · ${plural(u.declarations, 'declaration')} used by the proof`),
+    el('p', {}, stepId ? 'Serves the step ' : 'Part of the ', stepId ? el('a', {href: '#' + stepId, textContent: stepTitle(stepId)}) : el('a', {href: '#library/' + folderOf(id), textContent: 'shared library'}), '.'),
+    el('p', {className: 'small'}, 'Needed by: ', ...u.reachedBy.filter(k => steps.has(k)).flatMap((k, i) => [i ? ', ' : '', el('a', {href: '#' + k, textContent: stepTitle(k)})])),
     el('a', {href: u.source, textContent: 'Open pinned Lean source ↗'}),
+    noteBox(id),
     el('p', {className: 'note', textContent: 'Check that each result in this file is proved correctly from the results it uses. Results from other files may be taken as given: they are reviewed in their own units. Library inputs from Mathlib are trusted.'}),
-    el('h3', {textContent: `Uses (${u.uses.length} files)`}),
+    el('h3', {textContent: `Uses (${plural(u.uses.length, 'file')})`}),
     u.uses.length ? el('details', {}, el('summary', {textContent: 'Show files'}), el('ul', {className: 'units'}, ...u.uses.map(unitLink))) : el('p', {className: 'small', textContent: 'Only Mathlib and Lean.'}),
-    el('h3', {textContent: `Used by (${u.usedBy.length} files)`}),
+    el('h3', {textContent: `Used by (${plural(u.usedBy.length, 'file')})`}),
     u.usedBy.length ? el('details', {}, el('summary', {textContent: 'Show files'}), el('ul', {className: 'units'}, ...u.usedBy.map(unitLink))) : null,
     el('h3', {textContent: 'Reviews'}),
+    registerReady() ? el('p', {className: 'small', textContent: `${approvalText(id)}. A unit meets the review threshold with approvals from ${register.requiredApprovals} different reviewers and no open gap.`}) : null,
     records(id),
     reviewButton(id));
 }
 function renderLibrary(folder) {
+  if (!unitList.length) { show(el('p', {textContent: loaded ? 'The list of files could not be loaded. Reload the page to try again.' : 'Loading…'})); return; }
   const shared = (cov.byStep.get('shared') || []).map(id => units.get(id));
   const folders = new Map();
   for (const u of shared) {
@@ -218,34 +398,47 @@ function renderLibrary(folder) {
   show(
     el('p', {className: 'small', textContent: 'SHARED LIBRARY'}),
     el('h2', {textContent: 'Background used by several steps'}),
-    el('p', {textContent: `${shared.length} files, ${shared.reduce((a, u) => a + u.lines, 0).toLocaleString()} lines. These are reached from more than one proof step in the dependency graph. Most state results known in the literature that Mathlib lacks.`}),
-    ...groups.map(([f, list]) => {
-      const d = el('details', {open: f === folder}, el('summary', {textContent: `${f} · ${list.length} files`}),
-        el('ul', {className: 'units'}, ...list.sort((a, b) => a.id.localeCompare(b.id)).map(u => unitLink(u.id))));
-      return d;
-    }));
+    el('p', {textContent: `${plural(shared.length, 'file')}, ${shared.reduce((a, u) => a + u.lines, 0).toLocaleString()} lines. These are reached from more than one proof step in the dependency graph. Most state results known in the literature that Mathlib lacks.`}),
+    ...groups.map(([f, list]) => el('details', {open: f === folder}, el('summary', {textContent: `${f} · ${plural(list.length, 'file')}`}),
+      el('ul', {className: 'units'}, ...list.sort((a, b) => a.id.localeCompare(b.id)).map(u => unitLink(u.id))))));
 }
 function renderStatement() {
-  if (!statement) { show(el('p', {textContent: 'Loading…'})); return; }
-  const status = register.coverage?.statement || 'waiting';
+  if (!statement) { show(el('p', {textContent: loaded ? 'The statement data (statement.json) could not be loaded. Reload the page to try again.' : 'Loading…'})); return; }
+  const state = unitState('statement');
   show(
-    el('p', {className: 'small', textContent: `PILOT REVIEW UNIT · SIGNED NOTE · ${labels[status].toUpperCase()}`}),
+    el('p', {className: 'small', textContent: `PILOT REVIEW UNIT · SIGNED NOTE${state ? ' · ' + state.text.toUpperCase() : ''}`}),
     el('h2', {textContent: statement.title}),
     el('p', {className: 'note', textContent: statement.task}),
+    noteBox('statement'),
     el('p', {className: 'small', textContent: `${statement.reviewers} Quoted verbatim from Mathlib at ${statement.mathlibRevision.slice(0, 7)} and the proof at ${statement.proofRevision.slice(0, 7)}.`}),
     ...statement.quotes.flatMap(q => [
       el('h3', {textContent: q.role}),
       el('pre', {textContent: q.text}),
       el('a', {href: q.url, textContent: `${q.file}, line ${q.line} ↗`})]),
     el('h3', {textContent: 'Signed review notes'}),
+    registerReady() ? el('p', {className: 'small', textContent: `${approvalText('statement')}.`}) : null,
     records('statement'),
     el('p', {className: 'small', textContent: 'Reviews of this unit are published as signed notes, so the form asks for your name and affiliation.'}),
     reviewButton('statement'));
 }
+function renderVolunteer() {
+  show(
+    el('p', {className: 'small', textContent: 'VOLUNTEER'}),
+    el('h2', {textContent: 'Review a unit of the proof'}),
+    el('p', {textContent: 'The Atlas splits the proof into 803 review units: one for each of the 802 Lean files the proof uses, plus a pilot unit on whether the formal statement says the Riemann hypothesis. Each unit is a self-contained piece of mathematics, from a page of linear algebra to a chapter of analytic number theory.'}),
+    el('ul', {},
+      el('li', {}, el('strong', {textContent: 'No Lean or Mathlib knowledge is needed.'}), ' For a unit you review, we provide a plain-mathematics note, written like a short paper, that states what the unit proves and how, and ends with the questions a reviewer answers. You check the mathematics.'),
+      el('li', {}, el('strong', {textContent: 'Submit on GitHub or by email.'}), ' Use the Write a review button on a unit’s page, or email a signed review to ', el('a', {href: `mailto:${CONTACT}`, textContent: CONTACT}), ' and a maintainer files it on your behalf, under your name.'),
+      el('li', {}, el('strong', {textContent: 'Credit.'}), ' ' + CREDIT),
+      el('li', {}, el('strong', {textContent: 'Choose a unit.'}), ' The filter beside the proof tree lists units that need a first or a second reviewer, and units that already have a note. Or tell us your area and we will suggest a unit and send its note.')),
+    el('p', {}, el('a', {className: 'button', href: volunteerMail(), textContent: 'Volunteer by email'}), ' ',
+      el('a', {className: 'button secondary', href: 'docs/reviewer-guide.pdf', target: '_blank', rel: 'noopener', textContent: 'Reviewer guide (PDF)'})),
+    el('p', {className: 'small', textContent: 'Lean kernel-checked. The Atlas’s structured human audit is pending. A review records what one mathematician checked in one unit. It is not a claim that the proof as a whole has been verified.'}));
+}
 function renderAbout() {
   const r = buildReport;
   show(el('h2', {textContent: 'How the atlas was built'}),
-    r ? el('pre', {textContent: JSON.stringify(r, null, 1)}) : el('p', {textContent: 'Loading…'}));
+    r ? el('pre', {textContent: JSON.stringify(r, null, 1)}) : el('p', {textContent: loaded ? 'The build report could not be loaded. Reload the page to try again.' : 'Loading…'}));
 }
 function renderLeanEvidence(node) {
   const panel = view.querySelector('#lean-evidence');
@@ -261,14 +454,20 @@ function renderLeanEvidence(node) {
 }
 function render() {
   cov = coverage();
-  tree();
-  dashboard();
+  try { tree(); } catch (e) { console.error(e); }
+  try { dashboard(); } catch (e) { console.error(e); }
   const r = route();
-  if (r.kind === 'unit') renderUnit(r.id);
-  else if (r.kind === 'library') renderLibrary(r.id);
-  else if (r.kind === 'about') renderAbout();
-  else if (r.kind === 'statement') renderStatement();
-  else renderStep(steps.get(r.id));
+  try {
+    if (r.kind === 'unit') renderUnit(r.id);
+    else if (r.kind === 'library') renderLibrary(r.id);
+    else if (r.kind === 'about') renderAbout();
+    else if (r.kind === 'statement') renderStatement();
+    else if (r.kind === 'volunteer') renderVolunteer();
+    else renderStep(steps.get(r.id));
+  } catch (e) {
+    console.error(e);
+    show(el('p', {textContent: 'This page could not be shown. '}, el('a', {href: '#rh', textContent: 'Back to the proof tree'})));
+  }
 }
 // After a click in the tree, bring the selected content into view and move focus to its
 // heading, so readers (and screen readers) see that something changed.
@@ -280,15 +479,23 @@ function focusContent() {
 
 const load = path => fetch(path, {cache: 'no-cache'}).then(r => r.ok ? r.json() : Promise.reject(new Error(path)));
 search.addEventListener('input', tree);
+filter?.addEventListener('change', tree);
 window.addEventListener('hashchange', () => { render(); focusContent(); });
 render();
-Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json'), load('statement.json'), load('certificate.json')]).then(([u, rv, ev, br, sj, ce]) => {
-  if (u.status === 'fulfilled') { summary = u.value.summary; stepMeta = u.value.steps; unitList = u.value.units; units = new Map(unitList.map(x => [x.id, x])); }
-  if (rv.status === 'fulfilled') register = rv.value;
+const sources = ['units.json', 'reviews.json', 'lean-evidence.json', 'build-report.json', 'statement.json', 'certificate.json'];
+Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json'), load('statement.json'), load('certificate.json')]).then(results => {
+  results.forEach((x, i) => { if (x.status !== 'fulfilled') failed.add(sources[i]); });
+  const [u, rv, ev, br, sj, ce] = results;
+  if (u.status === 'fulfilled' && Array.isArray(u.value?.units)) {
+    summary = u.value.summary || {}; stepMeta = u.value.steps || {}; unitList = u.value.units; units = new Map(unitList.map(x => [x.id, x]));
+  } else failed.add('units.json');
+  if (rv.status === 'fulfilled' && Array.isArray(rv.value?.records) && rv.value.coverage) register = rv.value;
+  else failed.add('reviews.json');
   leanEvidence = ev.status === 'fulfilled' ? ev.value : {tasks: {}};
   if (br.status === 'fulfilled') buildReport = br.value;
   if (sj.status === 'fulfilled') statement = sj.value;
   if (ce.status === 'fulfilled') certificate = ce.value;
+  loaded = true;
   render();
   if (location.hash) focusContent();
 });

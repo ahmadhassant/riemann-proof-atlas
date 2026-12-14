@@ -33,6 +33,8 @@ def assemble(repo, out, fetch):
     for name in FILES:
         shutil.copy(ROOT / 'dist' / name, out / name)
     shutil.copy(ROOT / 'data' / 'build-report.json', out / 'build-report.json')
+    # The reviewer guide and the plain-mathematics notes (docs/notes/<unit>.pdf) are linked from the site.
+    shutil.copytree(ROOT / 'docs', out / 'docs', dirs_exist_ok=True)
     (out / 'config.js').write_text('const atlasConfig = ' + json.dumps({'repo': repo}) + ';\n', encoding='utf-8')
     reviews.collect(fetch=fetch, out=out / 'reviews.json')
     source = os.environ.get('ATLAS_PROOF_SOURCE')
