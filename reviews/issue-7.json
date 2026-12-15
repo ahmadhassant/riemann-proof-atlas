@@ -1,0 +1,14 @@
+{
+  "id": "issue-7",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.Analytic.ZeroSymmetry",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Fausto Galetto on 15 December 2026 (Word file, kept by the maintainer). Filed on his behalf with his permission to publish. It answers the six questions of the unit note \"Zeros of L(s, χ) and of L(1 − s, χ̄) for every Dirichlet character\" (plain-mathematics explanation of Lib.Analytic.ZeroSymmetry, v1, 11 December 2026, 4 pages).\n\n**Q1. Euler factors (Lemma 1).** YES. The proof that 1 − χ(p)p^(−s) ≠ 0 for Re s ≠ 0 is correct.\n\n**Q2. Reduction to the primitive character (Lemmas 2–3, Steps 1, 2 and 7).** YES. Given M1, M2 and M5, these steps are correct, including the conditions s ≠ 1 and 1 − s ≠ 1 under which M2 is used. Suggestion: add \"of Theorem 1\" after \"Steps 1, 2 and 7\".\n\n**Q3. The functional equation (Steps 3–6).** YES. Given M3–M5, this part is correct and complete. Suggestion: add \"of Theorem 1\" after \"Steps 3–6\".\n\n**Q4. Hypotheses and conventions.** OK. The Lean conventions do not make the conclusion stronger than what is classically true.\n\n**Q5. Clarity.** No problem.\n\n**Q6. Conclusion.** The note I got is ACCEPTABLE; you can PUBLISH it. My review can be published under the CC BY 4.0 licence, with my name in papers about ATLAS.\n\nSigned: Fausto Galetto, Independent Researcher, Former Professor at Politecnico of Turin, Italy. 2026 December 15.\n\nScope: this review checks the argument of the note, which takes the Mathlib facts M1 to M5 as given. It is not a review of those inputs.",
+  "signature": null,
+  "onBehalfOf": "Fausto Galetto, Independent Researcher, Former Professor at Politecnico of Turin, Italy",
+  "issue": 7,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-15T19:09:48Z"
+}
