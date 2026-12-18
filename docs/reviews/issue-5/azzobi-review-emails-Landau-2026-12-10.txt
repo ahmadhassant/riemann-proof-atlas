@@ -1,0 +1,52 @@
+Review emails from Emad A. Az-Zo'bi, 10 and 13 December 2026
+Unit: Lib.Analytic.Landau (Atlas issue #5)
+The two messages of the email thread that contain the review and the consent, as received by the
+maintainer. Email addresses and telephone numbers are removed; the rest of the thread (the
+maintainer's own messages) is kept by the maintainer.
+
+----------------------------------------------------------------------------------------------
+From:    Emad Azzobe
+Sent:    Thursday, December 10, 2026 2:00 PM
+To:      Ahmad Al-Hasanat
+Subject: Re: Your help with the Riemann Hypothesis proof audit
+
+Dear Prof.
+
+The proof of Theorem 1 appears sound under the stated assumptions; the construction of the
+measure, the reasoning employing Taylor series, the determination of the sign of residue, and
+the final application of the identity theorem are all correct and complete.
+
+I have two minor observations regarding the presentation. In Section 2, I suggest rephrasing
+the statement as follows: "If the set $S(\mu)$ is non-empty, it constitutes an interval that is
+unbounded to the right." Lemma 2 ensures that this set is non-empty within the context of the
+measure used here. Regarding Lemma 5, it would be useful to note that both functions are
+holomorphic for any real value $x > a$ that is sufficiently close to $a$. Consequently, since
+they are equal in a hole neighborhood, they must also be equal at the point $x$ itself, by
+continuity.
+
+These observations relate to the formulation of the proof provided in this section.
+
+Emad A. Az-Zo'bi, Ph.D.
+Professor of Mathematics
+Dept. of Math. & Stat.
+Mutah University
+61710, Al Karak-Jordan
+
+----------------------------------------------------------------------------------------------
+From:    Emad Azzobe
+Sent:    Sunday, December 13, 2026 2:14 AM
+To:      Ahmad Al-Hasanat
+Subject: Re: Your help with the Riemann Hypothesis proof audit
+
+Dear Prof.
+
+I agree to publication of this note in the Atlas's public register under CC BY 4.0 and to its
+citation, with my name, in papers about the Atlas.
+
+Regards
+
+Emad A. Az-Zo'bi, Ph.D.
+Professor of Mathematics
+Dept. of Math. & Stat.
+Mutah University
+61710, Al Karak-Jordan
