@@ -1,0 +1,14 @@
+{
+  "id": "issue-11",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.General.LinearAlgebra.MatrixNormBounds",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Mohan Bhupal on 18 December 2026, filed on his behalf with his permission to publish. It answers the six questions of the unit note \"Auerbach's lemma, ultrametric matrix bounds and Gram norms\" (plain-mathematics explanation of Lib.General.LinearAlgebra.MatrixNormBounds, v1, 13 December 2026, 4 pages), source lsernau/grh-lean @72fead1.\n\n**Q1. Auerbach's lemma (Lemma 1).** Yes and yes: the statement is correct and the proof complete, and the hypotheses are enough (phi not assumed continuous; continuity only of a -> phi(l_a(v)) for fixed v).\n\n**Q2. Ultrametric bound (Lemma 2).** Yes.\n\n**Q3. Duality (Lemma 3).** Yes, including the case N = 0 and a possibly discontinuous automorphism sigma.\n\n**Q4. Triangle inequality (Lemma 4).** Yes.\n\n**Q5. Clarity.** \"Everything is clear. F1-F6 are stated accurately.\"\n\n**Q6. Conclusion.** \"I have checked the statements of lemmas 1-4 and they are correctly stated, and their proofs are correct and do indeed follow from facts F1-F6. I confirm that you may publish the note in the Atlas's public register, and agree that it is published under the CC BY 4.0 licence and may be cited, with my name, in papers about the Atlas.\"\n\nSigned: Mohan Bhupal, Mathematics Department, Middle East Technical University, Ankara, Turkey. 18 December 2026.\n\nScope: this review checks the argument of the note, which takes the facts F1 to F6 (Mathlib and the units Lib.GLn.SchurModule.WeylKernel and Lib.GLn.SchurModule.GramMatrix) as given. It is not a review of those inputs.",
+  "signature": null,
+  "onBehalfOf": "Mohan Bhupal, Mathematics Department, Middle East Technical University, Ankara, Turkey",
+  "issue": 11,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-18T19:24:03Z"
+}
