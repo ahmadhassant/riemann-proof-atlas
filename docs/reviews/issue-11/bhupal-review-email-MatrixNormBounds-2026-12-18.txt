@@ -1,0 +1,27 @@
+Review email from Mohan Bhupal, 18 December 2026
+Unit: Lib.General.LinearAlgebra.MatrixNormBounds (Atlas issue #11)
+Text as received by the maintainer; the email addresses in the header are removed.
+
+From: Mohan Bhupal
+To: Ahmad Al-Hasanat
+
+Dear Professor Hassanat,
+
+I have finished checking the unit Lib.General.LinearAlgebra.MatrixNormBounds. My answers to the
+six questions are below:
+
+Q1. Yes and Yes.
+Q2. Yes.
+Q3. Yes.
+Q4. Yes.
+Q5. Everything is clear. F1-F6 are stated accurately.
+Q6. I have checked the statements of lemmas 1-4 and they are correctly stated, and their proofs are
+correct and do indeed follow from facts F1-F6. I confirm that you may publish the note in the Atlas's
+public register, and agree that it is published under the CC BY 4.0 licence and may be cited, with my
+name, in papers about the Atlas
+
+Best regards,
+
+Mohan Bhupal
+Mathematics Department
+Middle East Technical University, Ankara, Turkey
