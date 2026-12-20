@@ -7,8 +7,9 @@
  "build": {
   "result": "Build completed successfully (9852 jobs)",
   "machine": "Windows 10, 8 cores, 34 GB RAM",
-  "started": "2026-11-30T22:46+09:00",
-  "finished": "2026-12-01T01:41+09:00",
+  "started": "2026-11-30T19:46Z",
+  "finished": "2026-11-30T22:41Z",
+  "timesNote": "Times are UTC. The build log stamps (22:46:42 and 01:41:11) were printed by the build PC's shell in local time (UTC+3) under a wrong \"JST\" label; the log file's modification time, 2026-11-30 22:41:11 UTC, fixes the offset.",
   "warnings": 10,
   "errors": 0,
   "warningsDetail": "9 notices that a file imports Mathlib without the module system, and 1 unused-tactic linter warning (New/OneLift/ComparisonOperator/ProductsSpan.lean:99). Recounted from the full build log."
