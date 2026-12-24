@@ -1,0 +1,14 @@
+{
+  "id": "issue-13",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.General.LinearAlgebra.MinorProducts",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Pentti Haukkanen (received 24 December 2026), filed on his behalf with his permission to publish. It answers the six questions of the unit note \"Products of principal minors, Fischer's inequality and the Cauchy-Binet formula\" (plain-mathematics explanation of Lib.General.LinearAlgebra.MinorProducts, v1, 21 December 2026, 7 pages), source lsernau/grh-lean @72fead1. His signed report (1 page PDF) is kept by the maintainer.\n\n**Q1. Products of minors (Lemmas 1-7).** Three minor clarifications suggested: (1) in Definition 1(a), for a nonempty index set and det x != 0, state that the factors equal 1 for t <= min(0, min_i w_i) and for t > max(0, max_i w_i), to make the finite-support argument explicit; (2) in Lemma 1, address the singular case det x = 0 explicitly (the factors for x^T equal those for x, those for x* are their conjugates, so both identities hold under Lean's convention for infinite products); (3) in Lemma 6, specify c in Z>=0.\n\n**Q2. Inequalities (Lemmas 9-11).** No corrections are needed.\n\n**Q3. Expansions in minors (results 12-17).** No corrections are needed.\n\n**Q4. Statements and inputs.** \"Definition 1 and all numbered results are correct under the stated hypotheses; F1-F5 are true as stated and acceptable as inputs.\" Suggests clarifying the relation between \"o-Borel matrix\" (defined in Definition 1(b)) and \"Borel matrix\" (used informally), particularly when o is not injective.\n\n**Q5. Clarity.** The highest-weight interpretation of m_w on page 1 should specify a compatible ordering of the indices, or dominance of w relative to the chosen Borel subgroup.\n\n**Q6. Conclusion.** \"I recommend approval with the minor clarifications above.\" Verdict (R6): \"Approve within the stated scope; no substantive mathematical error was identified.\" Argument (R2): \"No substantive gap was found.\" His review is based on the plain-mathematics explanation; he did not examine the Lean source (R5). \"I agree to publication of this review in the Atlas's public register under CC BY 4.0 and to citation with my name in papers about the Atlas.\"\n\nSigned: Pentti Haukkanen, Faculty of Information Technology and Communication Sciences, Tampere University, Finland.\n\nScope: this review checks Definition 1, results 1-17 and the applicability of F1-F5 as stated in the note, which takes F1-F5 (Mathlib and the units Lib.General.LinearAlgebra.HermitianMatrices and Lib.General.Analysis.GaussianIntegral) as given. It is not a review of those inputs.",
+  "signature": null,
+  "onBehalfOf": "Pentti Haukkanen, Faculty of Information Technology and Communication Sciences, Tampere University, Finland",
+  "issue": 13,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-24T18:54:36Z"
+}
