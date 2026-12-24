@@ -9,6 +9,9 @@ const filter = document.querySelector('#filter');
 const repo = (typeof atlasConfig === 'object' && /^[\w.-]+\/[\w.-]+$/.test(atlasConfig.repo) && !atlasConfig.repo.startsWith('OWNER/')) ? atlasConfig.repo : null;
 let units = new Map(), unitList = [], summary = {}, register = {records: [], requiredApprovals: 2, coverage: null};
 let leanEvidence, buildReport, statement, certificate;
+// Units out with reviewers (scripts/out_for_review.py): a date and how many people agreed to
+// review each unit, those already in the register included. Null when it could not be loaded.
+let outFile = null;
 // Set once the downloads have settled; `failed` names the files that could not be loaded.
 let loaded = false;
 const failed = new Set();
@@ -76,6 +79,13 @@ const registerReady = () => loaded && !failed.has('reviews.json') && !!register.
 const approvalsOf = target => cov.approvals[target] || 0;
 const approvalText = target => `${approvalsOf(target)}/${register.requiredApprovals} approvals`;
 
+// How many people have reviewed a target or agreed to, and how many of them have yet to report.
+// A review that reaches the register leaves the second number at once.
+const reportedOn = id => new Set(register.records.filter(r => r.target === id).map(r => r.onBehalfOf || r.reviewer)).size;
+const reviewersOf = id => Math.max(outFile?.reviewers[id] || 0, reportedOn(id));
+const stillToReport = id => reviewersOf(id) - reportedOn(id);
+const outForReview = id => stillToReport(id) > 0 && unitState(id)?.key !== 'covered';
+
 // The status shown for a target: {key, text}, or null while the register is unavailable.
 // Units (files) and the statement have no prerequisites, so their status is their own.
 function unitState(id) {
@@ -84,7 +94,7 @@ function unitState(id) {
   if (s === 'gap') return {key: 'gap', text: `Open gap reported · ${approvalText(id)}`};
   if (s === 'covered') return {key: 'covered', text: `Review threshold met · ${approvalText(id)}`};
   if (s === 'partial') return {key: 'partial', text: `Direct review recorded · ${approvalText(id)}`};
-  return {key: 'waiting', text: `Awaiting first review · ${approvalText(id)}`};
+  return {key: 'waiting', text: `${stillToReport(id) > 0 ? 'Out for review' : 'Awaiting first review'} · ${approvalText(id)}`};
 }
 // Steps: the register's status combines the step with everything below it. Only reviews of
 // the step itself count as a direct review.
@@ -149,8 +159,8 @@ const PAGE = 60;
 let shown = PAGE, lastQuery = null;
 const filters = {
   all: () => true,
-  first: id => approvalsOf(id) === 0 && cov.unitStatus.get(id) !== 'gap' && !(id === 'statement' && cov.statement === 'gap'),
-  second: id => approvalsOf(id) > 0 && approvalsOf(id) < register.requiredApprovals,
+  first: id => reviewersOf(id) === 0 && cov.unitStatus.get(id) !== 'gap' && !(id === 'statement' && cov.statement === 'gap'),
+  second: id => reviewersOf(id) > 0 && reviewersOf(id) < register.requiredApprovals,
   note: id => NOTES.has(id),
 };
 function tree() {
@@ -191,6 +201,27 @@ function tree() {
     unitHits.length ? el('ul', {}, ...unitHits.map(u => unitLink(u.id))) : '',
     more || '');
 }
+// Two bars on one scale (all review units), so a unit that is only out for review can never be
+// read as an approved one.
+function progressBars() {
+  const targets = ['statement', ...unitList.map(u => u.id)];
+  const bar = (label, n, kind) => el('div', {className: 'progress-row'},
+    el('p', {className: 'small'}, el('strong', {textContent: label}), ` · ${n.toLocaleString()} of ${targets.length} units`),
+    el('div', {className: `progress ${kind}`}, el('span', {style: `width:${(100 * n / targets.length).toFixed(2)}%${n ? ';min-width:3px' : ''}`})));
+  const met = targets.filter(id => unitState(id)?.key === 'covered').length;
+  const rows = [bar('Review threshold met', met, 'met')];
+  if (outFile) {
+    const asOf = new Date(outFile.asOf + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+    const out = targets.filter(outForReview);
+    const needSecond = targets.filter(filters.second).length;
+    const open = targets.filter(filters.first).length;
+    rows.push(bar('Out for review, result pending', out.length, 'out'),
+      el('p', {className: 'small', textContent: `Mathematicians have agreed to review these ${out.length} units and have not all reported yet (as of ${asOf}). ` +
+        `${plural(open, 'unit')} ${open === 1 ? 'has' : 'have'} no reviewer yet` + (needSecond ? `, and ${plural(needSecond, 'unit')} ${needSecond === 1 ? 'has' : 'have'} only one.` : '.')}),
+      route().kind === 'volunteer' ? '' : el('p', {className: 'small'}, el('a', {href: '#volunteer', textContent: 'Choose a unit to review'})));
+  }
+  return el('div', {}, ...rows);
+}
 function dashboard() {
   const box = document.querySelector('#coverage');
   if (!unitList.length) {
@@ -210,10 +241,9 @@ function dashboard() {
   const approvedUnits = allTargets.filter(id => approvalsOf(id) > 0).length;
   const approvals = allTargets.reduce((a, id) => a + approvalsOf(id), 0);
   const metUnits = allTargets.filter(id => unitState(id)?.key === 'covered').length;
-  const bar = el('div', {className: 'progress'}, el('span', {style: `width:${(100 * lines('covered') / total).toFixed(2)}%`}));
   box.replaceChildren(
     el('h3', {textContent: 'Progress'}),
-    bar,
+    progressBars(),
     el('p', {className: 'small', textContent:
       `${metUnits} of ${allTargets.length} review units meet the review threshold. ${plural(approvals, 'approval')} recorded so far, on ${plural(approvedUnits, 'unit')}. ` +
       `${cov.openGaps.length} open ${cov.openGaps.length === 1 ? 'gap' : 'gaps'}.`}),
@@ -358,6 +388,14 @@ function renderStep(node) {
     reviewButton(node.id));
   renderLeanEvidence(node);
 }
+// Whether a unit still needs reviewers. More than the required number are always welcome.
+function placesNote(id) {
+  if (!registerReady() || !outFile || unitState(id)?.key === 'covered' || cov.unitStatus.get(id) === 'gap') return null;
+  const n = reviewersOf(id), need = register.requiredApprovals;
+  return el('p', {className: 'note', textContent: n === 0 ? `No reviewer yet: ${need} are needed.`
+    : n < need ? `${n} of the ${need} reviewers needed ${n === 1 ? 'has' : 'have'} come forward: one place is left.`
+    : `${n} reviewers have come forward for this unit. Another review is still welcome, but units with no reviewer yet need help more.`});
+}
 function renderUnit(id) {
   const u = units.get(id);
   if (!u) {
@@ -382,7 +420,8 @@ function renderUnit(id) {
     u.usedBy.length ? el('details', {}, el('summary', {textContent: 'Show files'}), el('ul', {className: 'units'}, ...u.usedBy.map(unitLink))) : null,
     el('h3', {textContent: 'Reviews'}),
     registerReady() ? el('p', {className: 'small', textContent: `${approvalText(id)}. A unit meets the review threshold with approvals from ${register.requiredApprovals} different reviewers and no open gap.`}) : null,
-    records(id),
+    placesNote(id),
+    records(id, stillToReport(id) > 0 ? 'No reviews recorded yet.' : undefined),
     reviewButton(id));
 }
 function renderLibrary(folder) {
@@ -433,6 +472,7 @@ function renderVolunteer() {
       el('li', {}, el('strong', {textContent: 'Choose a unit.'}), ' The filter beside the proof tree lists units that need a first or a second reviewer, and units that already have a note. Or tell us your area and we will suggest a unit and send its note.')),
     el('p', {}, el('a', {className: 'button', href: volunteerMail(), textContent: 'Volunteer by email'}), ' ',
       el('a', {className: 'button secondary', href: 'docs/reviewer-guide.pdf', target: '_blank', rel: 'noopener', textContent: 'Reviewer guide (PDF)'})),
+    registerReady() && unitList.length ? progressBars() : null,
     el('p', {className: 'small', textContent: 'Lean kernel-checked. The Atlas’s structured human audit is pending. A review records what one mathematician checked in one unit. It is not a claim that the proof as a whole has been verified.'}));
 }
 function renderAbout() {
@@ -483,10 +523,10 @@ search.addEventListener('input', tree);
 filter?.addEventListener('change', tree);
 window.addEventListener('hashchange', () => { render(); focusContent(); });
 render();
-const sources = ['units.json', 'reviews.json', 'lean-evidence.json', 'build-report.json', 'statement.json', 'certificate.json'];
-Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json'), load('statement.json'), load('certificate.json')]).then(results => {
+const sources = ['units.json', 'reviews.json', 'lean-evidence.json', 'build-report.json', 'statement.json', 'certificate.json', 'out-for-review.json'];
+Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json'), load('statement.json'), load('certificate.json'), load('out-for-review.json')]).then(results => {
   results.forEach((x, i) => { if (x.status !== 'fulfilled') failed.add(sources[i]); });
-  const [u, rv, ev, br, sj, ce] = results;
+  const [u, rv, ev, br, sj, ce, or] = results;
   if (u.status === 'fulfilled' && Array.isArray(u.value?.units)) {
     summary = u.value.summary || {}; stepMeta = u.value.steps || {}; unitList = u.value.units; units = new Map(unitList.map(x => [x.id, x]));
   } else failed.add('units.json');
@@ -496,6 +536,7 @@ Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidenc
   if (br.status === 'fulfilled') buildReport = br.value;
   if (sj.status === 'fulfilled') statement = sj.value;
   if (ce.status === 'fulfilled') certificate = ce.value;
+  if (or.status === 'fulfilled' && or.value?.asOf && or.value.reviewers) outFile = or.value;
   loaded = true;
   render();
   if (location.hash) focusContent();

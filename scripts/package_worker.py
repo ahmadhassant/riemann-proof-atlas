@@ -25,6 +25,7 @@ for name, mime in [('index.html','text/html'),('style.css','text/css'),('app.js'
 assets['/config.js'] = dict(body='const atlasConfig = ' + json.dumps({'repo': repo}) + ';\n', type='text/javascript; charset=utf-8')
 assets['/reviews.json'] = dict(body=(server / 'reviews.json').read_text(encoding='utf-8'), type='application/json; charset=utf-8')
 assets['/build-report.json'] = dict(body=(root / 'data' / 'build-report.json').read_text(encoding='utf-8'), type='application/json; charset=utf-8')
+assets['/out-for-review.json'] = dict(body=(root / 'data' / 'out-for-review.json').read_text(encoding='utf-8'), type='application/json; charset=utf-8')
 proof = json.loads(assets['/proof.js']['body'].split(' = ',1)[1].strip().removesuffix(';'))
 evidence = dist / 'lean-evidence.json'
 if evidence.exists():

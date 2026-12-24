@@ -602,3 +602,108 @@ class SiteAuditFixes(unittest.TestCase):
         self.assertIn('reviewers who complete two units are invited to co-author the results paper', site)
         for word in ('deadline', 'weeks', 'by the end of'):
             self.assertNotIn(word, site.lower())
+
+
+class OutForReview(unittest.TestCase):
+    """The second progress bar: units out with reviewers, counted from the private profiles."""
+
+    HEAD = '| Unit | Note sent | Review returned | Verdict | Filed | Status |\n|---|---|---|---|---|---|\n'
+
+    def count(self, profiles, records=()):
+        import out_for_review as o
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, text in profiles.items():
+                (Path(tmp) / name).mkdir()
+                (Path(tmp) / name / 'profile.md').write_text(text, encoding='utf-8')
+            rows, unknown = o.read_folder(tmp, o.known_units())
+        self.assertEqual(unknown, [])
+        data = o.validate(o.count(rows, list(records), '2026-12-24'))
+        return data['reviewers'], o.out_now(data, list(records))
+
+    def person(self, *rows, yes='- **Said yes on:** 2026-12-20'):
+        return f'# Someone\n{yes}\n{self.HEAD}' + ''.join(f'| {r} |\n' for r in rows)
+
+    PENDING = 'New.Main | v1 | - | - | - | 1st reviewer; the other one declined'
+
+    def test_only_people_who_said_yes_are_counted(self):
+        people, out = self.count({
+            'A_A': self.person(self.PENDING),
+            'B_B': self.person(self.PENDING, yes='- **Said yes on:** not yet'),
+            'C_C': self.person(self.PENDING, yes='- **Status:** CONSIDERING'),
+            'D_D': self.person(self.PENDING, yes='- **Status:** DECLINED. Earlier said yes.')})
+        self.assertEqual(people, {'New.Main': 1})
+        self.assertEqual(out, ['New.Main'])
+
+    def test_rows_stepped_back_optional_or_unsent_are_not_counted(self):
+        people, _ = self.count({'A_A': self.person(
+            'New.Main | v1 | - | - | - | STEPPED BACK 24 Dec',
+            'Lib.Analytic.Landau | v1 | - | - | - | optional second unit',
+            'Lib.Analytic.Primes | v1 (not yet confirmed sent) | - | - | - | 1st reviewer',
+            'Lib.Analytic.ZeroSymmetry | v1 | - | - | - | 1st; someone else is an optional extra')})
+        self.assertEqual(people, {'Lib.Analytic.ZeroSymmetry': 1})
+
+    def test_filed_reviews_leave_the_count_and_are_not_counted_twice(self):
+        filed = dict(rec(5, 'New.Main'), onBehalfOf="Émile O'Neil, Somewhere")
+        done = 'New.Main | v1 | 10 Dec 2026 | Approve | not yet | '
+        people, out = self.count({'ONeil_Emile': self.person(done)}, [filed])
+        self.assertEqual((people, out), ({'New.Main': 1}, []))
+        people, out = self.count({'ONeil_Emile': self.person(done), 'A_A': self.person(self.PENDING)}, [filed])
+        self.assertEqual((people, out), ({'New.Main': 2}, ['New.Main']))
+        people, out = self.count({'A_A': self.person(self.PENDING)}, [filed, rec(6, 'New.Main', reviewer='bob')])
+        self.assertEqual((people, out), ({'New.Main': 3}, []))   # threshold met
+
+    def test_published_file_holds_counts_only(self):
+        import out_for_review as o
+        data = json.loads(o.OUT.read_text(encoding='utf-8'))
+        o.validate(data)
+        for bad in (dict(data, names=['x']), dict(data, reviewers={'New.Main': ['A Name']}),
+                    dict(data, reviewers={'A Name': 1}), dict(data, reviewers={'New.Main': True})):
+            with self.assertRaises(ValueError):
+                o.validate(bad)
+
+    def test_site_keeps_out_for_review_apart_from_approved(self):
+        app = (ROOT / 'dist' / 'app.js').read_text(encoding='utf-8')
+        self.assertIn("load('out-for-review.json')", app)
+        self.assertIn('Out for review, result pending', app)
+        self.assertIn('Review threshold met', app)
+
+    def test_publish_never_forces_and_retries_on_top_of_a_bot_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            env = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t', GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@t')
+            def run(*a, cwd=tmp):
+                done = subprocess.run(a, cwd=cwd, env=env, capture_output=True, text=True, encoding='utf-8')
+                self.assertEqual(done.returncode, 0, done.stderr)
+                return done.stdout
+            seed = tmp / 'seed'
+            for d in ('scripts', 'dist', 'reviews', 'data'):
+                (seed / d).mkdir(parents=True)
+            for f in ('scripts/out_for_review.py', 'scripts/reviews.py', 'dist/units.json'):
+                shutil.copy(ROOT / f, seed / f)
+            (seed / 'reviews' / 'issue-1.json').write_text(json.dumps(rec(1, 'New.Main')))
+            (seed / 'data' / 'out-for-review.json').write_text('{"asOf": "2026-12-01", "reviewers": {}}\n')
+            run('git', 'init', '-q', '-b', 'main', cwd=seed)
+            run('git', 'add', '-A', cwd=seed)
+            run('git', 'commit', '-q', '-m', 'seed', cwd=seed)
+            run('git', 'clone', '-q', '--bare', str(seed), 'hub.git')
+            run('git', 'clone', '-q', 'hub.git', 'mine')
+            run('git', 'clone', '-q', 'hub.git', 'bot')
+            people = tmp / 'people'
+            (people / 'A_A').mkdir(parents=True)
+            (people / 'A_A' / 'profile.md').write_text(self.person(self.PENDING), encoding='utf-8')
+            # The bot pushes while the maintainer is reading the numbers, so the first push is rejected.
+            driver = ("import sys, subprocess; sys.path.insert(0, r'%s'); import out_for_review as o\n"
+                      "def ask(_):\n"
+                      "    b = r'%s'\n"
+                      "    open(b + '/reviews/issue-2.json', 'w').write(open(b + '/reviews/issue-1.json').read())\n"
+                      "    for a in (['add', '-A'], ['commit', '-q', '-m', 'bot'], ['push', '-q', 'origin', 'main']):\n"
+                      "        subprocess.run(['git', '-C', b, *a], check=True)\n"
+                      "    return 'y'\n"
+                      "o.publish(r'%s', ask)\n") % (tmp / 'mine' / 'scripts', tmp / 'bot', people)
+            out = run(sys.executable, '-c', driver)
+            self.assertIn('Published', out)
+            log = run('git', '--git-dir', 'hub.git', 'log', '--format=%s', 'main').split('\n')
+            self.assertEqual(log[1:3], ['bot', 'seed'])
+            self.assertTrue(log[0].startswith('Units out for review'))
+            changed = run('git', '--git-dir', 'hub.git', 'show', '--name-only', '--format=', 'main').split()
+            self.assertEqual(changed, ['data/out-for-review.json'])

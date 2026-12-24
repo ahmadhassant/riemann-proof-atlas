@@ -63,6 +63,12 @@ See [`data/build-report.json`](data/build-report.json).
   every declaration and reaches 28,266 named declarations in 802 of the 803 source files.
   The one unused file is `New.Spanning.RemainingTerms.Denominators`.
 
+## Units out for review
+
+`data/out-for-review.json` feeds the second progress bar: a date and, for each unit, how many people
+have reviewed it or agreed to. It holds no names. A maintainer refreshes it from private records with
+`scripts/out_for_review.py`. A unit that is out for review has not been checked yet.
+
 ## How the review is organised
 
 - **Proof steps.** There are 16 steps, from `riemannHypothesis` down to Theorems A, B and C. Each has a

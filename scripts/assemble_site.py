@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 import reviews  # noqa: E402
 import certificate  # noqa: E402
+import out_for_review  # noqa: E402
 
 FILES = ['index.html', 'style.css', 'app.js', 'proof.js', 'units.json', 'lean-evidence.json', 'statement.json']
 
@@ -33,6 +34,9 @@ def assemble(repo, out, fetch):
     for name in FILES:
         shutil.copy(ROOT / 'dist' / name, out / name)
     shutil.copy(ROOT / 'data' / 'build-report.json', out / 'build-report.json')
+    # Counts only: validate() refuses anything else, so no reviewer's name can be published here.
+    out_for_review.validate(json.loads(out_for_review.OUT.read_text(encoding='utf-8')))
+    shutil.copy(out_for_review.OUT, out / 'out-for-review.json')
     # The reviewer guide and the plain-mathematics notes (docs/notes/<unit>.pdf) are linked from the site.
     shutil.copytree(ROOT / 'docs', out / 'docs', dirs_exist_ok=True)
     (out / 'config.js').write_text('const atlasConfig = ' + json.dumps({'repo': repo}) + ';\n', encoding='utf-8')
