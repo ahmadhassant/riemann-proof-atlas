@@ -22,7 +22,7 @@ import reviews  # noqa: E402
 import certificate  # noqa: E402
 import out_for_review  # noqa: E402
 
-FILES = ['index.html', 'style.css', 'app.js', 'catch.js', 'map.js', 'proof.js', 'units.json', 'lean-evidence.json', 'statement.json']
+FILES = ['index.html', 'style.css', 'app.js', 'catch.js', 'map.js', 'rh-game.html', 'proof.js', 'units.json', 'lean-evidence.json', 'statement.json']
 
 
 def version_assets(out):

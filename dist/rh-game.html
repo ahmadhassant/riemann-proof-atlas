@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Play the Riemann Hypothesis</title>
+<meta name="description" content="A five-level browser game that teaches students what the Riemann Hypothesis says. Players build the prime staircase, catch zeros of the zeta function, switch on their waves, then drag a zero off the critical line and see the pattern break. Dark green charts on a cream page, with real zeros and an explicit formula. An interactive explainer on primes and zeta zeros.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--deep:#183a30;--cream:#fffaed;--paper:#f4f2ea;--ink:#1d2925;--leaf:#c1dfae;--coral:#f08a6c;--red:#b83a22;--line:#d5d8cb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+a{color:#17634b}
+header{background:var(--deep);color:var(--cream);padding:18px max(4vw,16px) 0}
+header a{color:var(--leaf)}
+header p{margin:6px 0 0;max-width:68ch}
+h1{font-size:clamp(2rem,4.6vw,3.1rem);margin-top:8px}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:18px}
+nav button{border:0;border-radius:6px 6px 0 0;background:#2a5145;color:var(--cream);padding:8px 6px;min-height:52px;line-height:1.2;font-size:15px}
+nav button[aria-current]{background:var(--paper);color:var(--ink);font-weight:700}
+nav .done::after{content:" ✓"}
+main{padding:22px max(4vw,16px) 40px;max-width:1360px;margin:auto}
+.lvl{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);grid-template-areas:"stage head" "stage ctl" "math math";grid-template-rows:auto 1fr auto;gap:12px 28px}
+.lvl[hidden],.chips[hidden]{display:none}
+.head{grid-area:head}.stage{grid-area:stage}.ctl{grid-area:ctl}.math{grid-area:math}
+.head h2{font-size:clamp(1.55rem,2.6vw,2.1rem);margin-bottom:8px}
+.head p,.ctl p{margin:0 0 10px}
+.stage{background:var(--deep);border-radius:10px;padding:10px;color:var(--cream);align-self:start}
+canvas{display:block;width:100%;height:clamp(290px,56vh,500px)}
+button{font:inherit;cursor:pointer;min-height:44px;border:1px solid #a5b7aa;border-radius:6px;background:#fffdf6;color:var(--ink);padding:8px 14px}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.go{background:var(--deep);color:var(--cream);border-color:var(--deep);font-weight:650}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.row [aria-pressed=true]{background:var(--leaf);border-color:var(--deep);font-weight:650}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red)}
+label{font-weight:650;display:block}
+.say{min-height:3.1em;padding:10px 12px;background:#fffdf6;border:1px solid var(--line);border-radius:6px}
+.say.good{background:#dce8d6;border-color:#8bb07f}.say.bad{background:#fbe3da;border-color:#dc9c87}
+.task{font-weight:650}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-bottom:12px}
+.chips button{padding:0}
+.chips .p{background:var(--deep);color:var(--cream);font-weight:700}.chips .q{background:var(--leaf)}.chips .x{color:#6b736d;background:#e6e7dd}
+.pair{display:grid;grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:10px}
+#strip{touch-action:pan-y;cursor:ew-resize}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:650;min-height:32px}
+.math p{max-width:78ch}
+.f{font-family:Georgia,serif;font-size:1.08rem;overflow-wrap:anywhere}
+.claims{list-style:none;margin:0;padding:0;grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.claims li{background:#fffdf6;border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.claims .row{margin:auto 0 0}.claims p{margin:0}.claims .good{background:#dce8d6}.claims .bad{background:#fbe3da}
+.quote{grid-column:1/-1;background:var(--deep);color:var(--cream);border-radius:10px;padding:clamp(20px,4vw,40px)}
+.quote p{font:clamp(1.4rem,3.2vw,2.3rem)/1.25 Georgia,serif;margin:10px 0 0;max-width:28em}
+.quote small{display:block;font-size:16px;margin-top:14px;max-width:70ch}
+.end{grid-column:1/-1}.end p{max-width:74ch}
+.end a.go{display:inline-block;padding:11px 18px;border-radius:6px;text-decoration:none}
+footer{padding:16px max(4vw,16px) 28px;border-top:1px solid var(--line);font-size:14px}
+@media(max-width:860px){.lvl{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "stage" "ctl" "math";grid-template-rows:none}canvas{height:300px}.pair{grid-template-columns:minmax(0,1fr)}#strip{height:210px}#lane{height:230px}}
+@media(max-width:560px){nav button{font-size:13px;padding:6px 2px}}
+</style></head><body>
+<header><a href="https://ahmadhassant.github.io/riemann-proof-atlas/">Riemann Proof Atlas</a>
+<h1>Play the Riemann Hypothesis</h1>
+<p>Five short levels, about ten minutes. You need to know what a prime number is, and nothing else.</p>
+<nav id="nav" aria-label="Levels"></nav></header>
+<main>
+
+<section class="lvl" id="l1"><div class="head"><h2>Build the prime staircase</h2>
+<p>Walk along the numbers. Each time you meet a prime, the staircase goes up. Tap every prime from 2 to 30.</p></div>
+<div class="stage"><canvas id="c1" role="img" aria-label="Staircase that rises at each prime you find"></canvas></div>
+<div class="ctl"><div class="chips" id="chips1"></div><p class="say" id="say1" aria-live="polite">Start with 2, the smallest prime.</p><div class="row"><button class="go" data-next="2">Next: catch the zeros</button></div></div>
+<details class="math"><summary>The mathematics</summary><p>This is Chebyshev’s staircase ψ(x). It goes up by log p at every prime p, and by the same log p again at the powers p², p³, … It carries the same information as counting primes one by one, and its formula in level 3 is the simplest.</p><p class="f">ψ(x) = Σ log p, over all prime powers pᵏ ≤ x</p><p>The prime number theorem (1896) says ψ(x)/x → 1, so the staircase follows the straight line y = x. The Riemann Hypothesis is about how closely.</p></details></section>
+
+<section class="lvl" id="l2" hidden><div class="head"><h2>Catch the zeros</h2>
+<p>Riemann studied a function called zeta, ζ. Feed it a point and it gives you a point back. Here you walk up one special line, the <b>critical line</b>, and the coral dot shows zeta’s answer.</p><p>Sometimes the answer is exactly 0. That height is called a <b>zero</b>.</p></div>
+<div class="stage"><canvas id="c2" role="img" aria-label="Left: your height on the critical line. Right: the value of zeta, tracing loops through the centre"></canvas></div>
+<div class="ctl"><p class="task">Catch the first five zeros: press Catch when the dot crosses the centre.</p><label for="t">Height on the line: <span id="tv">0.00</span></label><input type="range" id="t" min="0" max="35" step="0.05" value="0">
+<div class="row"><button id="walk">Walk up</button><button class="go" id="catch">Catch!</button></div><p class="say" id="say2" aria-live="polite">Press Walk up, or drag the slider at your own speed.</p><div class="row"><button class="go" data-next="3">Next: switch on the waves</button></div></div>
+<details class="math"><summary>The mathematics</summary><p class="f">ζ(s) = 1 + 1/2ˢ + 1/3ˢ + 1/4ˢ + … when the real part of s is greater than 1</p><p>This sum does not converge on the critical line. There ζ means the analytic continuation of the sum, which is unique. The page computes ζ(½ + it) from the alternating series (Borwein’s algorithm).</p><p>ζ also has “trivial” zeros at −2, −4, −6, … All its other zeros lie in the strip where the real part is between 0 and 1, and there are infinitely many. The critical line, real part ½, is the middle of that strip.</p></details></section>
+
+<section class="lvl" id="l3" hidden><div class="head"><h2>Switch on the waves</h2>
+<p>Riemann’s discovery: each zero is a wave. Start with a plain straight line, add the waves, and the primes appear.</p></div>
+<div class="stage"><canvas id="c3" role="img" aria-label="Curve made from zeros, compared with the prime staircase"></canvas><canvas id="c3b" style="height:84px" role="img" aria-label="The wave added last"></canvas></div>
+<div class="ctl"><p class="task" id="task3"></p><label for="n">Zeros switched on: <span id="nv">0</span></label><input type="range" id="n" min="0" max="200" step="1" value="0">
+<div class="row"><button data-add="1">Add 1</button><button data-add="10">Add 10</button><button id="hear3">Listen</button></div>
+<div class="chips" id="chips3" hidden></div><p class="say" id="say3" aria-live="polite"></p><div class="row"><button id="hunt">Hide the primes</button><button class="go" data-next="4">Next: break the line</button></div></div>
+<details class="math"><summary>The mathematics</summary><p class="f">ψ₀(x) = x − Σ x<sup>ρ</sup>/ρ − log 2π − ½ log(1 − x<sup>−2</sup>)</p><p>This is the explicit formula (Riemann; proved by von Mangoldt, 1895), for x &gt; 1. The sum runs over the non-trivial zeros ρ, taken in order of height, each together with its mirror image below the real axis. At a jump, ψ₀ is the midpoint of the step.</p><p>With finitely many zeros the curve only approaches the staircase. The formula is exact only in the limit of all infinitely many zeros. Beside each step a small overshoot remains: it gets narrower as you add zeros, but it does not flatten out (the Gibbs phenomenon).</p><p>The page uses the first 200 zeros, computed to 13 significant digits. The zero ½ + iγ contributes a wave in log x whose size is about 2√x/γ. “Listen” plays up to 24 of them as tones, with pitch proportional to γ and loudness to 1/γ; the choice of octave is ours.</p></details></section>
+
+<section class="lvl" id="l4" hidden><div class="head"><h2>Break the line</h2>
+<p>The real zeros you met all sit on the line ½. <b>What if one did not?</b> Drag a coral zero sideways. This is pretend: you are inventing a zeta that does not exist.</p></div>
+<div class="stage pair"><canvas id="strip" role="img" aria-label="The critical strip with seven zeros. Drag one sideways, or use the slider"></canvas><canvas id="lane" role="img" aria-label="Error of the prime staircase inside the lane that the Riemann Hypothesis allows"></canvas></div>
+<div class="ctl"><p class="task" id="task4"></p><label for="b">Real part of the zero you moved: <span id="bv">0.50</span></label><input type="range" id="b" min="0.02" max="0.98" step="0.01" value="0.5">
+<p style="margin-bottom:4px">How far along the numbers to look:</p><div class="row" id="far"></div><div class="row"><button id="hear4">Listen</button><button id="back">Put it back</button></div>
+<p class="say" id="say4" aria-live="polite"></p><div class="row"><button class="go" data-next="5">Next: what RH says</button></div></div>
+<details class="math"><summary>The mathematics</summary><p>The chart shows the error ψ(x) − x divided by √x·log²x/(8π), from x = 1,000, with x on a logarithmic scale. If RH is true, this stays strictly between −1 and 1 for every x ≥ 73.2 (Schoenfeld, 1976). That is the lane. The cream line is the real error from the actual primes up to 1,000,000; the coral line is the explicit formula with 200 zeros.</p><p class="f">A zero at β + iγ makes a wave of size about 2·x<sup>β</sup>/γ, instead of 2·√x/γ</p><p>So any β above ½, however slightly, has an amplitude that permanently exceeds the bound √x·log²x/(8π) once x is large enough. The wave itself keeps oscillating through zero. The converse also holds: RH is equivalent to the error staying below a constant times √x·log²x.</p><p>Zeta’s symmetry forces a zero at β + iγ to have a partner at 1 − β + iγ. That is why a mirror twin appears when you drag: one pretend move replaces a zero with two (and the same below the axis). A tiny shift stays invisible until x is enormous, so real prime data that fits in the lane is evidence for RH, never a proof.</p></details></section>
+
+<section class="lvl" id="l5" hidden>
+<div class="quote"><h2>The Riemann Hypothesis</h2><p>Every non-trivial zero of the zeta function has real part exactly ½.</p><small>In the game’s words: no zero is ever off the line, so no wave ever grows too loud, and the primes stay as close to their smooth average as they possibly can. Riemann wrote it down in 1859.</small></div>
+<div class="end"><h2 style="font-size:1.6rem">Is this statement equivalent to RH?</h2><p>Equivalent means: if you prove either one, you get the other from it. Judge all six.</p></div>
+<ul class="claims" id="claims"></ul>
+<p class="say end" id="say5" aria-live="polite">0 of 6 judged.</p>
+<div class="end"><h2 style="font-size:1.6rem">Is it proved?</h2><p>Computers have checked every zero up to height 3 trillion, and all are on the line (Platt and Trudgian, 2021). But there are infinitely many zeros, so checking can never finish. It takes a proof.</p><p>The Atlas follows a formal proof written in Lean, as presented in Anthropic’s readable rewrite of Alpöge’s proof. <b>Lean kernel-checked. The Atlas’s structured human audit is pending.</b></p><p><a class="go" href="https://ahmadhassant.github.io/riemann-proof-atlas/">See the proof being checked by people</a></p><div class="row"><button id="again">Play again from the start</button></div></div></section>
+</main>
+<footer>Part of the Riemann Proof Atlas. The zeros, primes and formulas in this game are real; only the zero you drag in level 4 is pretend.</footer>
+<script>
+{
+const Z=[14.13472514173,21.02203963877,25.01085758015,30.42487612586,32.93506158774,37.58617815883,40.91871901215,43.32707328091,48.00515088117,49.77383247767,52.97032147771,56.44624769706,59.3470440026,60.83177852461,65.11254404808,67.07981052949,69.54640171117,72.06715767448,75.70469069908,77.14484006887,79.33737502025,82.91038085409,84.73549298052,87.42527461313,88.80911120763,92.49189927056,94.65134404052,95.87063422825,98.83119421819,101.3178510057,103.7255380405,105.4466230523,107.1686111843,111.0295355432,111.874659177,114.3202209155,116.2266803209,118.790782866,121.3701250024,122.9468292936,124.2568185543,127.5166838796,129.5787042,131.0876885309,133.497737203,134.7565097534,138.1160420545,139.7362089521,141.123707404,143.1118458076,146.0009824868,147.4227653426,150.0535204208,150.9252576122,153.0246938112,156.1129092942,157.5975918176,158.8499881714,161.1889641376,163.0307096872,165.5370691879,167.1844399782,169.0945154156,169.9119764794,173.4115365196,174.7541915234,176.4414342977,178.3774077761,179.9164840203,182.2070784844,184.8744678484,185.5987836777,187.2289225835,189.416158656,192.0266563607,193.0797266038,195.2653966795,196.876481841,198.0153096763,201.2647519437,202.4935945141,204.1896718031,205.3946972022,207.9062588878,209.5765097169,211.6908625954,213.3479193597,214.5470447835,216.1695385083,219.067596349,220.7149188393,221.4307055547,224.0070002546,224.9833246696,227.4214442797,229.3374133055,231.2501887005,231.9872352532,233.6934041789,236.5242296658,237.7698204809,239.5554775733,241.0491577962,242.8232719342,244.0708984971,247.1369900749,248.1019900601,249.5736896447,251.014947795,253.069986748,255.3062564549,256.3807136944,258.6104394915,259.8744069897,260.8050845046,263.5738939049,265.5578518389,266.6149737815,267.9219150828,269.970449024,271.4940556416,273.4596091884,275.5874926493,276.4520495031,278.2507435298,279.2292509277,282.4651147651,283.2111857332,284.8359639809,286.667445363,287.9119205014,289.5798549292,291.8462913291,293.5584341394,294.9653696193,295.573254879,297.9792770619,299.8403260537,301.6493254622,302.6967495896,304.8643713409,305.728912602,307.2194961282,310.1094631467,311.1651415304,312.4278011806,313.9852857312,315.4756160895,317.7348059424,318.8531042563,321.1601343091,322.1445586725,323.4669695575,324.8628660517,327.4439012619,329.0330716805,329.9532397282,331.4744675827,333.6453785249,334.2113548332,336.8418504284,338.3399928508,339.8582167254,341.042261111,342.0548775104,344.6617029403,346.347870566,347.2726775844,349.3162608707,350.4084193492,351.8786490254,353.4889004887,356.0175749773,357.151302252,357.9526851016,359.7437549531,361.2893616958,363.331330579,364.7360241141,366.2127102883,367.9935754817,368.9684380957,370.0509192121,373.0619283721,373.8648739109,375.8259127667,376.3240922307,378.43668025,379.8729753465,381.4844686172,383.4435294495,384.9561168149,385.861300846,387.2228902224,388.8461283542,391.4560835636,392.2450833395,393.4277438444,395.582870011,396.3818542226];
+const $=i=>document.getElementById(i),L=Math.log,PI=Math.PI;
+const COL={bg:'#183a30',cream:'#fffaed',coral:'#f08a6c',leaf:'#c1dfae',grid:'#3b6153'};
+let S={lvl:1,done:{},found:[],caught:[],t:0,n:0,fit:0,hunt:false,hits:[],k:0,b:.5,far:6,a:false,ans:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('rh-game-2')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('rh-game-2',JSON.stringify(S))}catch(e){}};
+const say=(i,t,c='')=>{const e=$('say'+i);e.textContent=t;e.className='say '+(i==5?'end ':'')+c};
+const names=['Staircase','Zeros','Waves','Off the line','What RH says'];
+
+// ---- number theory
+const factor=n=>{const f=[];for(let p=2;p*p<=n;p++)while(n%p==0){f.push(p);n/=p}if(n>1)f.push(n);return f};
+const base=n=>{const f=factor(n);return f.length&&f.every(p=>p==f[0])?f[0]:0};   // p if n is a power of p
+const isP=n=>base(n)==n&&n>1;
+const psi=x=>{let s=0;for(let n=2;n<=x;n++){const p=base(n);if(p)s+=L(p)}return s};
+// contribution of the pair b±ig to x^rho/rho, u=log x
+const wave=(b,g,u)=>2*Math.exp(b*u)*(b*Math.cos(g*u)+g*Math.sin(g*u))/(b*b+g*g);
+const smooth=x=>x-L(2*PI)-.5*L(1-1/(x*x));
+const curve=(x,n)=>{let s=smooth(x),u=L(x);for(let i=0;i<n;i++)s-=wave(.5,Z[i],u);return s};
+// zeta(1/2+it), Borwein's alternating-series algorithm
+const NB=50,D=(()=>{const d=[];let t=1/NB,s=0;for(let i=0;i<=NB;i++){s+=t;d.push(NB*s);t*=4*(NB+i)*(NB-i)/((2*i+1)*(2*i+2))}return d})();
+const zeta=t=>{let a=0,b=0;for(let k=0;k<NB;k++){const c=(k%2?-1:1)*(D[k]-D[NB])/Math.sqrt(k+1),h=t*L(k+1);a+=c*Math.cos(h);b-=c*Math.sin(h)}
+ a/=-D[NB];b/=-D[NB];const r=Math.SQRT2,h=t*L(2),p=1-r*Math.cos(h),q=r*Math.sin(h),m=p*p+q*q;return[(a*p+b*q)/m,(b*p-a*q)/m]};
+
+// ---- drawing
+const ctx=(c)=>{const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return null;if(c.width!=Math.round(w*r)||c.height!=Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.font='13px system-ui,sans-serif';g.lineJoin='round';return{g,w,h}};
+const text=(g,s,x,y,c=COL.cream,al='left')=>{g.fillStyle=c;g.textAlign=al;g.fillText(s,x,y)};
+const tag=(g,s,x,y,c,al='left')=>{const m=g.measureText(s).width;g.fillStyle='#183a30d9';g.fillRect(al=='right'?x-m-4:x-4,y-13,m+8,18);text(g,s,x,y,c,al)};
+const line=(g,p,c,w=2,dash=[])=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([])};
+const dot=(g,x,y,r,c,ring)=>{g.beginPath();g.arc(x,y,r,0,7);if(ring){g.strokeStyle=c;g.lineWidth=2;g.stroke()}else{g.fillStyle=c;g.fill()}};
+const axes=(o,x0,x1,y0,y1,xt,yt)=>{const{g,w,h}=o,l=34,b=24,X=x=>l+(x-x0)/(x1-x0)*(w-l-8),Y=y=>h-b-(y-y0)/(y1-y0)*(h-b-10);
+ yt.forEach(y=>{line(g,[[l,Y(y)],[w-8,Y(y)]],COL.grid,1);text(g,y,l-6,Y(y)+4,COL.leaf,'right')});
+ xt.forEach(x=>text(g,x,X(x),h-6,COL.leaf,'center'));return{X,Y}};
+const stairs=(x0,x1,f)=>{const p=[[x0,f(x0)]];for(let n=Math.floor(x0)+1;n<=x1;n++){p.push([n,p[p.length-1][1]],[n,f(n)])}p.push([x1,p[p.length-1][1]]);return p};
+
+// ---- level 1
+const P1=[2,3,5,7,11,13,17,19,23,29];
+const draw1=()=>{const o=ctx($('c1'));if(!o)return;const g=o.g,{X,Y}=axes(o,0,31,0,31,[0,5,10,15,20,25,30],[0,10,20,30]);
+ const f=x=>{let s=0;for(let n=2;n<=x;n++)if(S.found.includes(base(n)))s+=L(base(n));return s};
+ const p=stairs(0,31,f).map(q=>[X(q[0]),Y(q[1])]);g.fillStyle='#fffaed22';g.beginPath();g.moveTo(X(0),Y(0));p.forEach(q=>g.lineTo(...q));g.lineTo(X(31),Y(0));g.fill();
+ if(S.found.length==10){line(g,[[X(0),Y(0)],[X(31),Y(31)]],COL.coral,2,[6,5]);text(g,'the straight line y = x',X(13),Y(24),COL.coral,'right')}
+ line(g,p,COL.cream,3);S.found.forEach(q=>dot(g,X(q),Y(f(q)),4.5,COL.leaf))};
+const chips1=()=>{$('chips1').innerHTML=Array.from({length:29},(_,i)=>i+2).map(n=>{const b=base(n),c=S.found.includes(n)?'p':b&&S.found.includes(b)?'q':'';return`<button data-v="${n}" class="${c}">${n}</button>`}).join('')};
+const win1='All ten primes found. The primes look random, yet the staircase hugs a straight line. How closely does it hug it? That question is the Riemann Hypothesis.';
+$('chips1').onclick=e=>{const n=+e.target.dataset.v;if(!n)return;if(isP(n)){if(!S.found.includes(n))S.found.push(n);const pw=[];for(let q=n*n;q<=30;q*=n)pw.push(q);
+  if(S.found.length==10){finish(1);say(1,win1,'good')}else say(1,`${n} is prime: a step up.`+(pw.length?` Its powers ${pw.join(', ')} give a step of the same height too.`:' Steps at bigger primes are a little taller.'),'good')}
+ else say(1,`${n} = ${factor(n).join(' × ')}, so it is not prime.`+(base(n)?` It is a power of ${base(n)}, so it gets its step when you tap ${base(n)}.`:' No step here.'),'bad');
+ const v=n;chips1();$('chips1').querySelector(`[data-v="${v}"]`).focus();draw1();save()};
+
+// ---- level 2
+let walking=0,last=0;const five=Z.slice(0,5);
+const trail=Array.from({length:701},(_,i)=>zeta(i*.05));
+const draw2=()=>{const o=ctx($('c2'));if(!o)return;const{g,w,h}=o,sw=Math.min(130,w*.27),YY=t=>h-26-t/35*(h-50),mx=sw*.56;
+ g.fillStyle='#234b3f';g.fillRect(mx-sw*.3,YY(35),sw*.6,YY(0)-YY(35));line(g,[[mx,YY(0)],[mx,YY(35)]],COL.leaf,2);text(g,'critical line',mx,14,COL.leaf,'center');text(g,'½',mx,h-8,COL.leaf,'center');
+ [0,10,20,30].forEach(v=>text(g,v,mx-sw*.34,YY(v)+4,COL.leaf,'right'));
+ five.forEach((z,i)=>{if(S.caught.includes(i))dot(g,mx,YY(z),6,COL.coral)});dot(g,mx,YY(S.t),7,COL.cream,1);
+ const R=(Math.min(w-sw-16,h-20))/2,cx=sw+(w-sw)/2,cy=h/2,k=R/3.7;g.save();g.beginPath();g.rect(sw+4,0,w-sw-4,h);g.clip();
+ [1,2,3].forEach(r=>{dot(g,cx,cy,r*k,COL.grid,1)});line(g,[[cx-R,cy],[cx+R,cy]],COL.grid,1);line(g,[[cx,cy-R],[cx,cy+R]],COL.grid,1);
+ const pt=t=>{const z=zeta(t);return[cx+z[0]*k,cy-z[1]*k]};const m=Math.floor(S.t/.05),tr=trail.slice(Math.max(0,m-160),m+1).map(z=>[cx+z[0]*k,cy-z[1]*k]);const q=pt(S.t);tr.push(q);
+ g.globalAlpha=.35;if(tr.length>1)line(g,tr,COL.cream,2);g.globalAlpha=1;if(tr.length>1)line(g,tr.slice(-40),COL.cream,2.5);
+ dot(g,cx,cy,11,COL.leaf,1);dot(g,cx,cy,2.5,COL.leaf);dot(g,q[0],q[1],8,COL.coral);text(g,'0',cx+15,cy+18,COL.leaf);g.restore();$('tv').textContent=S.t.toFixed(2)};
+const setT=t=>{S.t=t;$('t').value=t;draw2()};
+const stop=()=>{walking=0;$('walk').textContent='Walk up'};
+const step=now=>{if(!walking)return;setT(Math.min(35,S.t+Math.min(.1,(now-last)/1000)*1.3));last=now;if(S.t>=35){stop();if(S.caught.length<5)say(2,'You reached the top. Drag the slider back to find the ones you missed.')}else requestAnimationFrame(step)};
+$('walk').onclick=()=>{if(walking)return stop();if(S.t>=35)S.t=0;walking=1;last=performance.now();$('walk').textContent='Stop';requestAnimationFrame(step)};
+$('t').oninput=e=>{stop();setT(+e.target.value)};$('t').onchange=save;
+$('catch').onclick=()=>{const z=zeta(S.t),d=Math.hypot(...z),i=five.findIndex(v=>Math.abs(v-S.t)<.6);
+ if(d<.3&&i>=0){const fresh=!S.caught.includes(i);if(fresh)S.caught.push(i);stop();setT(five[i]);if(S.caught.length==5){finish(2);say(2,'All five caught: heights 14.13, 21.02, 25.01, 30.42 and 32.94, every one on the critical line. Infinitely many more lie above them.','good')}
+  else say(2,(fresh?'Caught! ':'You already have this one. ')+`Zeta is 0 at height ${five[i].toFixed(6)}… (${S.caught.length} of 5). Walk on.`,'good')}
+ else say(2,`Not yet: here zeta’s answer is ${d.toFixed(2)} away from 0. Wait until the dot is on the centre.`,'bad');save()};
+
+// ---- level 3
+const HP=[53,59,61,67];
+const win3=()=>S.hunt?[48,71]:[2,31];
+const miss=()=>{let s=0,c=0;for(let x=2.05;x<31;x+=.1){s+=Math.abs(curve(x,S.n)-psi(x));c++}return s/c};
+const draw3=()=>{const o=ctx($('c3'));if(!o)return;const g=o.g,[a,b]=win3(),{X,Y}=S.hunt?axes(o,a,b,42,72,[50,55,60,65,70],[50,60,70]):axes(o,a,b,-2,32,[5,10,15,20,25,30],[0,10,20,30]);
+ const clip=()=>{g.save();g.beginPath();g.rect(34,0,o.w-42,o.h-22);g.clip()};clip();
+ if(!S.hunt)line(g,stairs(a,b,psi).map(q=>[X(q[0]),Y(q[1])]),COL.cream,3);
+ else S.hits.forEach(n=>{const y=psi(n);line(g,[[X(n),Y(y-L(base(n)))],[X(n),Y(y)]],COL.cream,4);text(g,n,X(n)-7,Y(y)-5,COL.cream,'right')});
+ const p=[];for(let i=0,m=Math.max(300,o.w);i<=m;i++){const x=Math.max(1.5,a+(b-a)*i/m);p.push([X(x),Y(curve(x,S.n))])}line(g,p,COL.coral,2.5);g.restore();
+ text(g,S.hunt?'steps you found':'prime staircase',42,20,COL.cream);text(g,S.n?`curve from ${S.n} zero${S.n>1?'s':''}`:'no zeros yet: almost a straight line',42,38,COL.coral);
+ const q=ctx($('c3b')),n=S.n;if(!q)return;const h=q.h;if(n){const z=Z[n-1],A=2*Math.sqrt(b)/z,pp=[];for(let i=0,m=q.w*2;i<=m;i++){const x=a+(b-a)*i/m;pp.push([X(x),h/2+10-(-wave(.5,z,L(x)))/A*(h/2-14)])}line(q.g,pp,COL.coral,1.5);text(q.g,`wave of zero ${n}, enlarged`,42,13,COL.leaf)}else text(q.g,'each zero you add shows its wave here',42,h/2,COL.leaf);
+ $('nv').textContent=n;$('n').value=n};
+const chips3=()=>{const c=$('chips3');c.hidden=!S.hunt;c.innerHTML=Array.from({length:21},(_,i)=>i+50).map(n=>`<button data-v="${n}" class="${S.hits.includes(n)?(isP(n)?'p':'q'):''}">${n}</button>`).join('');
+ $('hunt').textContent=S.hunt?'Back to 2 to 30':'Hide the primes';$('hunt').disabled=!S.fit&&!S.hunt;$('task3').textContent=S.hunt?'The staircase is hidden. Use only the curve: where does it jump between 50 and 70? Tap the four primes.':'Add zeros until the curve follows the steps (average gap below 0.3).'};
+const talk3=()=>{if(S.hunt)return say(3,S.n<MINH?'With few zeros the curve is too blurry to show the steps. Switch on at least 60 to use it as a detector.':'Look for steep climbs, then tap the number below each one.');
+ const m=miss(),ok=m<.3;if(ok&&!S.fit){S.fit=1;$('hunt').disabled=false}say(3,`Average gap between curve and staircase: ${m.toFixed(2)}. `+(ok?'The curve has found the primes, and nobody told it where they are! Now press “Hide the primes” and use it as a detector.':S.n<4?'Each zero bends the line a little.':'Getting closer. With infinitely many zeros the match would be exact.'),ok?'good':'')};
+const MINH=60; // fewer zeros than this cannot separate neighbouring steps near 60
+const setN=n=>{S.n=Math.max(0,Math.min(200,n));draw3();talk3();save();if(ac)play(3)};
+$('n').oninput=e=>setN(+e.target.value);
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>setN(S.n+ +b.dataset.add));
+$('hunt').onclick=()=>{S.hunt=!S.hunt;chips3();draw3();talk3();save()};
+$('chips3').onclick=e=>{const n=+e.target.dataset.v;if(!n)return;if(!S.fit||S.n<MINH)return say(3,`Your detector is too blurry with ${S.n} zeros. Switch on at least ${MINH}, then read the steps from the curve.`,'bad');if(base(n)&&!S.hits.includes(n))S.hits.push(n);const left=HP.filter(p=>!S.hits.includes(p)).length;
+ if(isP(n)){if(!left){finish(3);say(3,'53, 59, 61 and 67: you found the primes using nothing but zeros. The zeros and the primes hold the same information.','good')}else say(3,`Yes, ${n} is prime. ${left} to go.`,'good')}
+ else if(base(n))say(3,`A real step, but a small one: ${n} is a power of ${base(n)}, so it rises by only log ${base(n)}.`,'good');else say(3,`${n} = ${factor(n).join(' × ')}. The curve wobbles here but does not climb a step.`,'bad');
+ chips3();$('chips3').querySelector(`[data-v="${n}"]`).focus();draw3();save()};
+
+// ---- level 4
+const FAR=[6,20,100,300],U0=L(1000),sup=n=>String(n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+$('far').innerHTML=FAR.map(f=>`<button data-f="${f}">10${sup(f)}</button>`).join('');
+let real=null;const realData=()=>{if(real)return real;const M=1e6,v=new Float64Array(M+1),c=new Uint8Array(M+1);for(let p=2;p<=M;p++)if(!c[p]){for(let q=p*p;q<=M;q+=p)c[q]=1;for(let q=p;q<=M;q*=p)v[q]=L(p)}for(let i=1;i<=M;i++)v[i]+=v[i-1];return real=v};
+const lim=u=>Math.exp(u/2)*u*u/(8*PI);
+const cache={};
+const sums=(far,W)=>{const key=far+'/'+W;if(cache[key])return cache[key];const m=W*6,u1=far*L(10),us=new Float64Array(m+1),all=new Float64Array(m+1);for(let i=0;i<=m;i++){const u=us[i]=U0+(u1-U0)*i/m;let s=0;for(let j=0;j<200;j++)s+=wave(.5,Z[j],u)*Math.exp(-u/2);all[i]=s}return cache[key]={us,all,m}};
+const w0=(b,g,u)=>2*Math.exp((b-.5)*u)*(b*Math.cos(g*u)+g*Math.sin(g*u))/(b*b+g*g);  // wave divided by sqrt x
+let exitIn=false;
+const IM0=10,IM1=44,sx=(w,b)=>14+b*(w-28),sy=(h,t)=>h-30-(t-IM0)/(IM1-IM0)*(h-56);
+const drawStrip=()=>{const o=ctx($('strip'));if(!o)return;const{g,w,h}=o;g.fillStyle='#234b3f';g.fillRect(sx(w,0),22,w-28,h-48);
+ line(g,[[sx(w,.5),22],[sx(w,.5),h-26]],COL.leaf,2,S.b!=.5?[5,5]:[]);[[0,'0'],[.5,'½'],[1,'1']].forEach(([v,s])=>text(g,s,sx(w,v),h-8,COL.leaf,'center'));text(g,'real part',sx(w,.25),h-8,COL.leaf,'center');text(g,'critical line',w/2,14,COL.leaf,'center');
+ for(let i=0;i<7;i++){const y=sy(h,Z[i]);if(i!=S.k||S.b==.5){dot(g,sx(w,.5),y,8,COL.coral);if(i==S.k)dot(g,sx(w,.5),y,13,COL.cream,1)}else{line(g,[[sx(w,1-S.b),y],[sx(w,S.b),y]],COL.coral,1,[3,4]);dot(g,sx(w,1-S.b),y,7,COL.coral,1);dot(g,sx(w,S.b),y,10,COL.coral);dot(g,sx(w,S.b),y,14,COL.cream,1);text(g,'twin',sx(w,1-S.b),y-13,COL.leaf,'center')}}};
+const drawLane=()=>{const o=ctx($('lane'));if(!o)return;const{g,w,h}=o,l=8,W=Math.max(100,Math.round(w-16)),u1=S.far*L(10),Y=v=>h/2-6-v*(h/2-24)/2.3,X=u=>l+(u-U0)/(u1-U0)*W;
+ g.fillStyle='#2a5a4a';g.fillRect(l,Y(1),W,Y(-1)-Y(1));[1,-1].forEach(v=>line(g,[[l,Y(v)],[l+W,Y(v)]],COL.leaf,1.5));
+ const T=S.far==6?[3,4,5,6]:S.far==20?[5,10,15,20]:S.far==100?[25,50,75,100]:[100,200,300];T.forEach(t=>text(g,'10'+sup(Math.floor(t)),Math.min(l+W-12,Math.max(l+12,X(Math.floor(t)*L(10)))),h-6,COL.leaf,'center'));
+ const{us,all,m}=sums(S.far,W),z=Z[S.k],off=S.b!=.5;exitIn=false;let ex=null;const p=[];
+ for(let i=0;i<=m;i++){const u=us[i];let s=all[i];if(off)s+=w0(S.b,z,u)+w0(1-S.b,z,u)-w0(.5,z,u);const x=Math.exp(-u/2);let v=(-s-(L(2*PI)*x))/(u*u/(8*PI));if(Math.abs(v)>1&&ex===null){ex=u;exitIn=true}v=Math.max(-3,Math.min(3,v));p.push([X(u),Y(v)])}
+ g.save();g.beginPath();g.rect(l,0,W,h-22);g.clip();
+ if(ex!==null){g.fillStyle='#b83a2255';g.fillRect(X(ex),0,w,Y(1));g.fillRect(X(ex),Y(-1),w,h)}
+ line(g,p,COL.coral,S.far==6?2:1);
+ const v=realData(),q=[],ur=6*L(10),mm=S.far==6?W*4:200;for(let i=0;i<=mm;i++){const u=U0+(ur-U0)*i/mm,x=Math.exp(u),n=Math.min(1e6,Math.floor(x+1e-6));q.push([X(u),Y((v[n]-x)/lim(u))])}line(g,q,COL.cream,1.6);g.restore();
+ tag(g,'the lane RH allows',l+6,Y(1)-7,COL.leaf);tag(g,S.far==6?'real primes':'real primes (first 10⁶)',l+6,h-46,COL.cream);tag(g,off?'your pretend zeta':'waves of the zeros',l+6,h-30,COL.coral);
+ if(ex!==null)tag(g,'leaves the lane',Math.min(w-10,Math.max(X(ex)+104,130)),16,'#ffd0c2','right');exitU=ex};
+let exitU=null;
+// beyond this u, the amplitude of the moved wave alone stays above the lane (largest root)
+const breakAt=()=>{const b=Math.max(S.b,1-S.b);let c=2/Math.hypot(b,Z[S.k]),f=u=>L(c)+(b-.5)*u-L(u*u/(8*PI));let lo=2/(b-.5),hi=lo;if(f(lo)>0)return U0;while(f(hi)<0)hi*=2;for(let i=0;i<60;i++){const m=(lo+hi)/2;f(m)<0?lo=m:hi=m}return Math.max(U0,hi)};
+const talk4=()=>{const off=S.b!=.5,b=Math.max(S.b,1-S.b);$('bv').textContent=S.b.toFixed(2);$('b').value=S.b;
+ document.querySelectorAll('[data-f]').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.f==S.far));
+ if(off&&exitIn&&S.far==6)S.a=true;const tiny=off&&b<=.5501;if(S.a&&tiny&&exitIn&&!S.done[4])finish(4);
+ $('task4').textContent=!S.a?'Drag a zero until the coral waves crash out of the lane before 10⁶.':S.done[4]?'Both challenges done. Keep experimenting.':'Now cheat gently: move a zero no further than 0.55. It looks harmless. Look further out until it breaks.';
+ if(!off)return say(4,'All zeros on the line: the waves stay in the lane, and they follow the real primes closely.');
+ const k=Math.round(breakAt()/L(10)),near=k>2?` From about 10${sup(k)} on, the peaks of this one wave always reach beyond the lane, although it keeps swinging back through zero.`:'';
+ if(exitIn)say(4,tiny?`Broken! Even a shift of ${(b-.5).toFixed(2)} wrecks the pattern if you go far enough.${near} So RH needs every zero exactly on the line, not just close to it.`:`Crash! A zero off the line makes a wave that grows too fast, and the pretend primes no longer follow the real ones. The real primes stayed in the lane.`,tiny?'good':'bad');
+ else say(4,`Real part ${S.b.toFixed(2)}: still in the lane as far as you can see. Is it safe further out?${near}`)};
+const upd4=()=>{drawStrip();drawLane();talk4()};
+let raf4=0;const setB=b=>{S.b=Math.round(Math.max(.02,Math.min(.98,b))*100)/100;if(Math.abs(S.b-.5)<.006)S.b=.5;if(!raf4)raf4=requestAnimationFrame(()=>{raf4=0;upd4();save()});if(ac)play(4)};
+$('b').oninput=e=>setB(+e.target.value);$('back').onclick=()=>setB(.5);
+$('far').onclick=e=>{const f=+e.target.dataset.f;if(f){S.far=f;upd4();save()}};
+{const c=$('strip');let drag=false;const mv=e=>{const r=c.getBoundingClientRect();setB((e.clientX-r.left-14)/(r.width-28))};
+ c.onpointerdown=e=>{const r=c.getBoundingClientRect(),y=e.clientY-r.top;let k=0,d=1e9;for(let i=0;i<7;i++){const q=Math.abs(sy(r.height,Z[i])-y);if(q<d){d=q;k=i}}if(k!=S.k){S.k=k;S.b=.5}drag=true;c.setPointerCapture(e.pointerId);const x=e.clientX-r.left;if(Math.abs(x-sx(r.width,S.b))>16)mv(e);else upd4()};
+ c.onpointermove=e=>{if(drag)mv(e)};c.onpointerup=c.onpointercancel=()=>{drag=false}}
+
+// ---- level 5
+const C=[['Every non-trivial zero of ζ has real part exactly ½.',1,'Yes, this is RH itself.'],
+['There are infinitely many primes.',0,'It is true, and Euclid proved it over 2,000 years ago, but it does not give you RH.'],
+['The first 12 trillion or so zeros are on the critical line.',0,'RH implies this, but not the other way round. It has been checked by computer, and it says nothing about the infinitely many zeros above.'],
+['The error ψ(x) − x never grows faster than a constant times √x·log²x.',1,'Yes. It looks different, but it is equivalent to RH: it is the lane from level 4.'],
+['Zeta equals 0 at every point of the critical line.',0,'This is false. In level 2 you crossed 0 only at certain heights. RH says the zeros are on the line, not that the line is all zeros.'],
+['There is a simple formula for the next prime.',0,'No. RH gives no such formula. It controls how far the primes stray from their average, not each prime one by one.']];
+const claims=()=>{$('claims').innerHTML=C.map((c,i)=>{const a=S.ans[i],d=a!==undefined;return`<li class="${d?(a==c[1]?'good':'bad'):''}"><p>${c[0]}</p>${d?`<p><b>${a==c[1]?'Right.':'Not quite.'}</b> ${c[2]}</p>`:''}<div class="row"><button data-i="${i}" data-a="1" aria-pressed="${a===1}">Equivalent</button><button data-i="${i}" data-a="0" aria-pressed="${a===0}">Not equivalent</button></div></li>`}).join('');
+ const n=Object.keys(S.ans).length,r=C.filter((c,i)=>S.ans[i]===c[1]).length;if(r==6)finish(5);say(5,r==6?'Six out of six. You can now explain the Riemann Hypothesis to someone else.':`${n} of 6 judged, ${r} right.`+(n==6?' Change the ones marked “Not quite”.':''),r==6?'good':'')};
+$('claims').onclick=e=>{const d=e.target.dataset;if(d.i===undefined)return;S.ans[d.i]=+d.a;claims();$('claims').querySelector(`[data-i="${d.i}"][data-a="${d.a}"]`).focus();save()};
+
+// ---- sound
+let ac=null,nodes=null,timer=0;
+const quiet=()=>{clearTimeout(timer);if(ac){ac.close();ac=null;nodes=null}['hear3','hear4'].forEach(i=>$(i).textContent='Listen')};
+const gains=lv=>Array.from({length:24},(_,i)=>{const on=lv==4?i<7:i<S.n;return on?.17*Z[0]/Z[i]:0});
+const play=lv=>{const now=ac.currentTime,G=gains(lv);nodes.forEach((n,i)=>{n.gain.cancelScheduledValues(now);n.gain.setTargetAtTime(G[i]*.35,now,.05);if(lv==4&&i==S.k&&S.b!=.5)n.gain.setTargetAtTime(Math.min(.5,G[i]*.35*Math.exp(14*Math.abs(S.b-.5))),now+.3,1.2)})};
+const listen=lv=>{if(ac)return quiet();const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const c=ac.createDynamicsCompressor();c.connect(ac.destination);nodes=Z.slice(0,24).map(z=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=z*12;g.gain.value=0;o.connect(g).connect(c);o.start();return g});play(lv);$('hear'+lv).textContent='Stop the sound';timer=setTimeout(quiet,12000);if(lv==3&&!S.n)say(3,'Silence: no zeros are on. Add one and listen.');if(lv==4)say(4,S.b==.5?'Seven zeros, seven steady notes. Drag one and it starts to swell.':'Hear the note that swells: that is your moved zero.')};
+$('hear3').onclick=()=>listen(3);$('hear4').onclick=()=>listen(4);
+
+// ---- navigation
+const nav=()=>{$('nav').innerHTML=names.map((n,i)=>`<button data-l="${i+1}" class="${S.done[i+1]?'done':''}" ${S.lvl==i+1?'aria-current="step"':''}>${n}</button>`).join('')};
+const finish=i=>{if(!S.done[i]){S.done[i]=1;nav();save()}};
+const render=()=>[draw1,draw2,draw3,upd4,()=>{}][S.lvl-1]();
+const go=(l,top)=>{stop();quiet();S.lvl=l;nav();for(let i=1;i<6;i++)$('l'+i).hidden=i!=l;render();if(l==3){chips3();talk3()}if(l==5)claims();save();if(top)scrollTo(0,Math.max(0,$('nav').getBoundingClientRect().top+scrollY-8))};
+$('nav').onclick=e=>{const l=+e.target.dataset.l;if(l)go(l)};
+document.querySelectorAll('[data-next]').forEach(b=>b.onclick=()=>go(+b.dataset.next,1));
+$('again').onclick=()=>{S={lvl:1,done:{},found:[],caught:[],t:0,n:0,fit:0,hunt:false,hits:[],k:0,b:.5,far:6,a:false,ans:{}};$('t').value=0;say(1,'Start with 2, the smallest prime.');say(2,'Press Walk up, or drag the slider at your own speed.');chips1();go(1,1)};
+$('t').value=S.t;chips1();if(S.done[1])say(1,win1,'good');go(S.lvl);
+const ro=new ResizeObserver(()=>render());ro.observe(document.querySelector('main'));
+window.RH={zeta,curve,psi,miss,Z,S:()=>S,setN,setB,exit:()=>exitU};
+}
+</script></body></html>

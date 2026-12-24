@@ -19,7 +19,7 @@ import reviews  # noqa: E402
 repo = sys.argv[sys.argv.index('--repo') + 1] if '--repo' in sys.argv else None
 register = reviews.collect(out=server / 'reviews.json')
 assets = {}
-for name, mime in [('index.html','text/html'),('style.css','text/css'),('app.js','text/javascript'),('catch.js','text/javascript'),('map.js','text/javascript'),('proof.js','text/javascript'),
+for name, mime in [('index.html','text/html'),('style.css','text/css'),('app.js','text/javascript'),('catch.js','text/javascript'),('map.js','text/javascript'),('rh-game.html','text/html'),('proof.js','text/javascript'),
                    ('units.json','application/json'),('statement.json','application/json')]:
     assets['/' if name == 'index.html' else '/' + name] = dict(body=(dist/name).read_text(encoding='utf-8'), type=mime+'; charset=utf-8')
 assets['/config.js'] = dict(body='const atlasConfig = ' + json.dumps({'repo': repo}) + ';\n', type='text/javascript; charset=utf-8')

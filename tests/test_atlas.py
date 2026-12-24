@@ -650,6 +650,32 @@ class GameAndMap(unittest.TestCase):
             self.assertNotIn('.' + prefix, css)
 
 
+class RiemannGame(unittest.TestCase):
+    """The student game "Play the Riemann Hypothesis": one page that needs no other file."""
+
+    GAME = (ROOT / 'dist' / 'rh-game.html').read_text(encoding='utf-8')
+
+    def test_page_is_self_contained_and_linked(self):
+        self.assertNotRegex(self.GAME, r'<link |<script[^>]* src=|@import')
+        self.assertIn('href="rh-game.html"', (ROOT / 'dist' / 'index.html').read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'site'
+            assemble_site.assemble('someone/riemann-proof-atlas', out, None)
+            self.assertEqual((out / 'rh-game.html').read_text(encoding='utf-8'), self.GAME)
+
+    def test_audit_status_is_worded_as_pending(self):
+        self.assertIn('Lean kernel-checked. The Atlas’s structured human audit is pending.', self.GAME)
+
+    def test_zeros_are_200_increasing_heights(self):
+        zeros = json.loads(re.search(r'const Z=(\[[^\]]+\])', self.GAME)[1])
+        self.assertEqual(len(zeros), 200)
+        self.assertEqual(zeros, sorted(set(zeros)))
+        self.assertAlmostEqual(zeros[0], 14.134725141735, places=9)
+
+    def test_detector_level_needs_the_waves(self):
+        self.assertIn('if(!S.fit||S.n<MINH)return', self.GAME)
+
+
 class OutForReview(unittest.TestCase):
     """The second progress bar: units out with reviewers, counted from the private profiles."""
 
