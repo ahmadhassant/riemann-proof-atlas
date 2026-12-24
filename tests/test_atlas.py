@@ -615,9 +615,10 @@ class OutForReview(unittest.TestCase):
             for name, text in profiles.items():
                 (Path(tmp) / name).mkdir()
                 (Path(tmp) / name / 'profile.md').write_text(text, encoding='utf-8')
-            rows, unknown = o.read_folder(tmp, o.known_units())
+            rows, unknown, joined = o.read_folder(tmp, o.known_units())
         self.assertEqual(unknown, [])
-        data = o.validate(o.count(rows, list(records), '2026-12-24'))
+        data = o.validate(o.count(rows, joined, list(records), '2026-12-24'))
+        self.people = data['people']
         return data['reviewers'], o.out_now(data, list(records))
 
     def person(self, *rows, yes='- **Said yes on:** 2026-12-20'):
@@ -633,6 +634,14 @@ class OutForReview(unittest.TestCase):
             'D_D': self.person(self.PENDING, yes='- **Status:** DECLINED. Earlier said yes.')})
         self.assertEqual(people, {'New.Main': 1})
         self.assertEqual(out, ['New.Main'])
+        self.assertEqual(self.people, 1)
+
+    def test_each_person_is_counted_once_in_the_number_of_reviewers(self):
+        two = self.person(self.PENDING, 'Lib.Analytic.Primes | v1 | - | - | - | 1st reviewer')
+        filed = dict(rec(5, 'New.Main'), onBehalfOf='A. A., Somewhere')
+        by_carol = [rec(6, 'New.Main', reviewer='carol'), rec(7, 'Lib.Analytic.Primes', reviewer='carol')]
+        self.count({'A_A': two, 'B_B': self.person()}, [filed, *by_carol])
+        self.assertEqual(self.people, 3)
 
     def test_rows_stepped_back_optional_or_unsent_are_not_counted(self):
         people, _ = self.count({'A_A': self.person(
@@ -657,7 +666,7 @@ class OutForReview(unittest.TestCase):
         data = json.loads(o.OUT.read_text(encoding='utf-8'))
         o.validate(data)
         for bad in (dict(data, names=['x']), dict(data, reviewers={'New.Main': ['A Name']}),
-                    dict(data, reviewers={'A Name': 1}), dict(data, reviewers={'New.Main': True})):
+                    dict(data, reviewers={'A Name': 1}), dict(data, reviewers={'New.Main': True}), dict(data, people=['A Name'])):
             with self.assertRaises(ValueError):
                 o.validate(bad)
 
@@ -681,7 +690,7 @@ class OutForReview(unittest.TestCase):
             for f in ('scripts/out_for_review.py', 'scripts/reviews.py', 'dist/units.json'):
                 shutil.copy(ROOT / f, seed / f)
             (seed / 'reviews' / 'issue-1.json').write_text(json.dumps(rec(1, 'New.Main')))
-            (seed / 'data' / 'out-for-review.json').write_text('{"asOf": "2026-12-01", "reviewers": {}}\n')
+            (seed / 'data' / 'out-for-review.json').write_text('{"asOf": "2026-12-01", "people": 0, "reviewers": {}}\n')
             run('git', 'init', '-q', '-b', 'main', cwd=seed)
             run('git', 'add', '-A', cwd=seed)
             run('git', 'commit', '-q', '-m', 'seed', cwd=seed)

@@ -1,5 +1,6 @@
 {
  "asOf": "2026-12-24",
+ "people": 98,
  "reviewers": {
   "Lib.Adelic.Hecke.Basic": 2,
   "Lib.Adelic.QuotientMeasure.Basic": 2,

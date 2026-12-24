@@ -9,8 +9,8 @@ const filter = document.querySelector('#filter');
 const repo = (typeof atlasConfig === 'object' && /^[\w.-]+\/[\w.-]+$/.test(atlasConfig.repo) && !atlasConfig.repo.startsWith('OWNER/')) ? atlasConfig.repo : null;
 let units = new Map(), unitList = [], summary = {}, register = {records: [], requiredApprovals: 2, coverage: null};
 let leanEvidence, buildReport, statement, certificate;
-// Units out with reviewers (scripts/out_for_review.py): a date and how many people agreed to
-// review each unit, those already in the register included. Null when it could not be loaded.
+// Units out with reviewers (scripts/out_for_review.py): a date, how many people have joined, and
+// how many reviewed or agreed to review each unit, those already in the register included. Null when it could not be loaded.
 let outFile = null;
 // Set once the downloads have settled; `failed` names the files that could not be loaded.
 let loaded = false;
@@ -25,7 +25,7 @@ const NOTES = new Set(['statement', 'New.Main', 'Lib.Analytic.Landau', 'Lib.Anal
   'Lib.Analytic.PrimeNumberTheorem.LFunctionGrowth', 'Lib.Analytic.PrimeNumberTheorem.Tauberian',
   'Lib.Analytic.PrimeNumberTheorem.ZeroFreeRegion', 'Lib.ClassField.Global.Chebotarev',
   'Lib.General.Analysis.MeanValueAndTaylor', 'Lib.General.LinearAlgebra.GramDeterminant',
-  'Lib.General.LinearAlgebra.MatrixNormBounds', 'Lib.General.Measure.FibreMeasure',
+  'Lib.General.LinearAlgebra.MatrixNormBounds', 'Lib.General.LinearAlgebra.MatrixPolynomials', 'Lib.General.Measure.FibreMeasure',
   'Lib.General.Measure.IdempotentKernel']);
 const noteUrl = id => `docs/notes/${encodeURIComponent(id)}.pdf`;
 const CREDIT = 'Every review is credited by name in the Atlas’s public register, and reviewers who complete two units are invited to co-author the results paper.';
@@ -209,14 +209,17 @@ function progressBars() {
     el('p', {className: 'small'}, el('strong', {textContent: label}), ` · ${n.toLocaleString()} of ${targets.length} units`),
     el('div', {className: `progress ${kind}`}, el('span', {style: `width:${(100 * n / targets.length).toFixed(2)}%${n ? ';min-width:3px' : ''}`})));
   const met = targets.filter(id => unitState(id)?.key === 'covered').length;
-  const rows = [bar('Review threshold met', met, 'met')];
+  const people = outFile?.people;
+  const rows = [people ? el('p', {}, el('strong', {textContent: `${plural(people, 'reviewer')} ${people === 1 ? 'has' : 'have'} joined so far`}),
+    ', each with a review returned or agreed.') : '', bar('Review threshold met', met, 'met')];
   if (outFile) {
     const asOf = new Date(outFile.asOf + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
     const out = targets.filter(outForReview);
+    const usual = out.filter(id => reviewersOf(id) >= 2).length > out.length / 2 ? ', usually two or more people to a unit' : '';
     const needSecond = targets.filter(filters.second).length;
     const open = targets.filter(filters.first).length;
     rows.push(bar('Out for review, result pending', out.length, 'out'),
-      el('p', {className: 'small', textContent: `Mathematicians have agreed to review these ${out.length} units and have not all reported yet (as of ${asOf}). ` +
+      el('p', {className: 'small', textContent: `${plural(out.length, 'unit')} ${out.length === 1 ? 'is' : 'are'} with these reviewers now${usual} (as of ${asOf}). ` +
         `${plural(open, 'unit')} ${open === 1 ? 'has' : 'have'} no reviewer yet` + (needSecond ? `, and ${plural(needSecond, 'unit')} ${needSecond === 1 ? 'has' : 'have'} only one.` : '.')}),
       route().kind === 'volunteer' ? '' : el('p', {className: 'small'}, el('a', {href: '#volunteer', textContent: 'Choose a unit to review'})));
   }

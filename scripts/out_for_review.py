@@ -5,8 +5,8 @@
   python scripts/out_for_review.py REVIEWERS_FOLDER --publish  # write, commit and push after a yes
 
 REVIEWERS_FOLDER is the maintainer's private folder with one <person>/profile.md per volunteer.
-It is never published. The output holds a date and, for each unit, how many people have agreed to
-review it: no names, because most of them have not agreed to be named.
+It is never published. The output holds a date, how many people have joined (reviewed a unit or
+agreed to, each counted once) and, for each unit, how many of them it has: no names, because most of them have not agreed to be named.
 
 Who is counted: a unit row in the "Units" table of a person who said yes (a "Said yes" line without
 "not yet", or a review already returned). Not counted: people who are still considering, prospective
@@ -37,11 +37,13 @@ def known_units():
 
 
 def validate(data, known=None):
-    """Refuse anything but a date and per-unit counts, so no private detail can be published."""
+    """Refuse anything but a date and counts, so no private detail can be published."""
     known = known or known_units()
-    if not isinstance(data, dict) or set(data) != {'asOf', 'reviewers'}:
-        raise ValueError('out-for-review.json must hold exactly "asOf" and "reviewers".')
+    if not isinstance(data, dict) or set(data) != {'asOf', 'people', 'reviewers'}:
+        raise ValueError('out-for-review.json must hold exactly "asOf", "people" and "reviewers".')
     date.fromisoformat(data['asOf'])
+    if type(data['people']) is not int or data['people'] < 0:
+        raise ValueError('"people" must be a whole number.')
     for unit, n in data['reviewers'].items():
         if unit not in known:
             raise ValueError(f'Not a review unit: {unit}')
@@ -73,8 +75,9 @@ def why_row_not_counted(sent, status):
 
 
 def read_folder(folder, known):
-    """[(person, unit, issue or None, reason it is not counted or None)] from every profile.md."""
-    rows, unknown = [], []
+    """From every profile.md: [(person, unit, issue or None, reason it is not counted or None)],
+    the rows that name no unit, and the people who have joined."""
+    rows, unknown, joined = [], [], []
     for profile in sorted(Path(folder).glob('*/profile.md')):
         text = profile.read_text(encoding='utf-8-sig')
         table = []
@@ -85,6 +88,8 @@ def read_folder(folder, known):
             table.append(cells)
         done = lambda cells: bool(re.search(r'\d', cells[2]))
         person = why_person_not_counted(text, any(map(done, table)))
+        if not person:
+            joined.append(profile.parent.name)
         for cells in table:
             unit = 'statement' if cells[0].lower().startswith('statement') else cells[0].strip('`')
             if unit not in known:
@@ -93,33 +98,41 @@ def read_folder(folder, known):
             issue = re.search(r'#(\d+)', cells[4])
             reason = person or (None if done(cells) else why_row_not_counted(cells[1], cells[5]))
             rows.append((profile.parent.name, unit, int(issue.group(1)) if issue else None, reason))
-    return rows, unknown
+    return rows, unknown, joined
 
 
 def register():
     return [json.loads(p.read_text(encoding='utf-8')) for p in sorted((ROOT / 'reviews').glob('issue-*.json'))]
 
 
+def signed_name(r):
+    return (r.get('onBehalfOf') or r.get('signature') or r['reviewer']).split(',', 1)[0].strip()
+
+
+def words(name):
+    """The words of a name in plain lower-case letters: accents, dots and apostrophes are dropped."""
+    plain = unicodedata.normalize('NFKD', name.translate(str.maketrans('ıłŁøØđĐ', 'ilLoOdD'))).casefold()
+    return {re.sub('[^a-z]', '', w) for w in re.split(r'[\s_-]+', plain)} - {''}
+
+
 def same_person(folder, signed):
-    """Whether folder Surname_Firstname belongs to the signed name, ignoring accents and punctuation."""
-    letters = lambda s: re.sub('[^a-z]', '', unicodedata.normalize('NFKD', s).casefold())
-    parts = [letters(p) for p in folder.split('_')]
-    return ':' not in folder and all(parts) and all(p in letters(signed.split(',', 1)[0]) for p in parts)
+    """Whether folder Surname_Firstname belongs to the signed name."""
+    return ':' not in folder and words(folder) <= words(signed.split(',', 1)[0])
 
 
-def count(rows, records, today):
+def count(rows, joined, records, today):
     people = {}
     for person, unit, _, reason in rows:
         if not reason:
             people.setdefault(unit, set()).add(person)
     filed = {issue for _, _, issue, reason in rows if issue and not reason}
     for r in records:   # reviews filed by people who have no row for that unit
-        signed = r.get('onBehalfOf') or r.get('signature') or ''
-        already = r['issue'] in filed or any(same_person(p, signed) for p in people.get(r['target'], ()))
+        already = r['issue'] in filed or any(same_person(p, signed_name(r)) for p in people.get(r['target'], ()))
         if not already and r['kind'] in ('approve', 'gap'):
             people.setdefault(r['target'], set()).add('register:' + (r.get('onBehalfOf') or r['reviewer']))
+    extra = {signed_name(r) for r in records if not any(same_person(p, signed_name(r)) for p in joined)}
     known = known_units()
-    return {'asOf': today, 'reviewers': {u: len(p) for u, p in sorted(people.items()) if u in known}}
+    return {'asOf': today, 'people': len(joined) + len(extra), 'reviewers': {u: len(p) for u, p in sorted(people.items()) if u in known}}
 
 
 def out_now(data, records):
@@ -141,14 +154,14 @@ def git(*args, check=True):
 
 def build(folder):
     known = known_units()
-    rows, unknown = read_folder(folder, known)
+    rows, unknown, joined = read_folder(folder, known)
     if not rows:
         raise SystemExit(f'No reviewer profiles found in {folder}. Nothing was changed.')
     if unknown:
         raise SystemExit('These rows name no review unit. Fix the unit name in profile.md and run again:\n  '
                          + '\n  '.join(unknown))
     records = register()
-    data = validate(count(rows, records, date.today().isoformat()), known)
+    data = validate(count(rows, joined, records, date.today().isoformat()), known)
     return data, rows, records
 
 
@@ -160,6 +173,7 @@ def report(data, rows, records):
             print(f'  {person:26} {unit}  ({reason})')
         print()
     out = out_now(data, records)
+    print(f'{data["people"]} people have joined as reviewers.')
     print(f'{len(out)} of {len(known_units())} units are out for review, as of {data["asOf"]}.')
     print(f'{sum(1 for u in out if data["reviewers"][u] == 1)} of them have one reviewer and need a second.')
 

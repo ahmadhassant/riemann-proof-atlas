@@ -65,8 +65,8 @@ See [`data/build-report.json`](data/build-report.json).
 
 ## Units out for review
 
-`data/out-for-review.json` feeds the second progress bar: a date and, for each unit, how many people
-have reviewed it or agreed to. It holds no names. A maintainer refreshes it from private records with
+`data/out-for-review.json` feeds the second progress bar: a date, how many people have
+joined as reviewers and, for each unit, how many have reviewed it or agreed to. It holds no names. A maintainer refreshes it from private records with
 `scripts/out_for_review.py`. A unit that is out for review has not been checked yet.
 
 ## How the review is organised
