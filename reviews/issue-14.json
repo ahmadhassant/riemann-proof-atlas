@@ -1,0 +1,14 @@
+{
+  "id": "issue-14",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.General.LinearAlgebra.MatrixPolynomials",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Daidipya Mathur (received 24 December 2026), filed on their behalf with their permission to publish. It answers the six questions of the unit note \"Polynomials of matrices, minors, and matrices fixed by a ring map\" (plain-mathematics explanation of Lib.General.LinearAlgebra.MatrixPolynomials, v1, 23 December 2026, 5 pages), source lsernau/grh-lean @72fead1.\n\n**Q1. Definitions.** \"Definitions (a)-(d) are clear, and all examples for (b) and (c) check out.\"\n\n**Q2. Minors (Lemmas 1, 2).** \"Both statements are correct and the proofs are complete (including the degenerate cases).\"\n\n**Q3. Main results (Lemmas 3, 4, Theorems 5, 6).** \"All four results are correct over an arbitrary commutative unital ring R, and the proofs are complete (as is the worked example).\"\n\n**Q4. Descent and twisted norms (Lemmas 7, 8).** \"Both statements are correct with appropriate hypotheses, and the proofs are complete.\"\n\n**Q5. Clarity.** \"The note is very clear, self-contained, and readable without Lean. F1-F5 are stated accurately enough to check against standard textbooks.\" Three optional one-line additions suggested: (1) in Lemma 3(iii), mention 1_A^* = 1_A for the constant term; (2) in Lemma 4, mention that conjugate transpose reverses products over a commutative ring; (3) in Theorem 5, note explicitly that the map R[U] -> R[X], U -> u, commutes with det, to justify det(u.1 - q(Y)) = chi_{q(Y)}(u).\n\n**Q6. Conclusion.** \"Verified - the definitions are sensible, the statements are correct under the stated hypotheses, and the proofs are complete (with only the minor expository remarks above).\" Publication in the Atlas's public register: yes. CC BY 4.0 publication and citation with name: yes.\n\nSigned: Daidipya Mathur, IIT Roorkee.\n\nScope: this review checks the argument of the note, which takes the facts F1 to F5 (Mathlib) as given. The reviewer states that they have not checked the Lean formulation, so this is not a review of the Lean source or of its correspondence with the note.",
+  "signature": null,
+  "onBehalfOf": "Daidipya Mathur, IIT Roorkee",
+  "issue": 14,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-24T19:14:07Z"
+}
