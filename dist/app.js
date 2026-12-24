@@ -438,6 +438,7 @@ function renderVolunteer() {
 function renderAbout() {
   const r = buildReport;
   show(el('h2', {textContent: 'How the atlas was built'}),
+    el('p', {textContent: 'The unit notes were prepared with Claude’s assistance; their mathematics is for the reviewers to check.'}),
     r ? el('pre', {textContent: JSON.stringify(r, null, 1)}) : el('p', {textContent: loaded ? 'The build report could not be loaded. Reload the page to try again.' : 'Loading…'}));
 }
 function renderLeanEvidence(node) {
