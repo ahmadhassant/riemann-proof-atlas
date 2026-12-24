@@ -25,7 +25,7 @@ const catchGame = (() => {
     {title: 'Promises about nothing', cards: [
       {lean: '∀ n : ℕ, Even (n ^ 2) → Even n', reading: 'If n² is even, then n is even.', why: 'Exactly what it says.'},
       {lean: '∀ p : ℕ, p.Prime → p > 2 → Even p → IsSquare p', reading: 'Some primes above 2 are perfect squares: the even ones.', trap: true,
-        why: 'No prime above 2 is even, so the line is about nothing at all. Anything you say about nothing is true. Mathematicians call such a statement vacuous.'},
+        why: 'No prime above 2 is even, so the hypothesis never holds. An implication is true whenever its hypothesis is false. Mathematicians call such a statement vacuous.'},
       {lean: '∀ p : ℕ, p.Prime → p > 2 → Odd p', reading: 'Every prime above 2 is odd.', why: 'There are plenty of primes above 2, and all of them are odd.'}],
       lesson: 'Reviewers ask of every statement: is there anything it applies to?'},
     {title: 'Adding forever', cards: [
@@ -87,20 +87,20 @@ const catchGame = (() => {
       parts.push(make('div', {className: 'cg-end'},
         make('p', {className: 'cg-score', tabIndex: -1, textContent: n === rounds.length ? `You caught all ${n}.` : `You caught ${n} of ${rounds.length}.`}),
         dots(),
-        make('p', {textContent: 'Lean’s logic was right on every card. What went wrong was the reading. Lean can check that a proof proves its line, but not that the line says what people think it says.'}),
+        make('p', {textContent: 'Lean’s logic was right on every card. The trap was in the reading. Lean can check that a proof proves its line, but not that the line says what people think it says.'}),
         make('p', {textContent: 'Comparing the two is a reviewer’s job, and you have just done it. The Atlas asks mathematicians to do the same, unit by unit, for a machine-checked proof of the Riemann hypothesis.'}),
         make('a', {className: 'cg-go', href: '#map', textContent: 'See the map of the proof'}),
         make('a', {className: 'cg-go alt', href: '#volunteer', textContent: 'Volunteer as a reviewer'}),
         make('button', {type: 'button', className: 'cg-go alt', textContent: 'Play again', onclick: () => { start(); draw('.cg-bar h3'); }})));
     } else {
-      if (at === 0 && !picked) parts.push(make('p', {className: 'cg-lead', textContent: 'Each card has a line of Lean, the language of the proof checker, and a quick reading of it in English. The machine accepts all three lines. One reading is wrong. Which one?'}));
+      if (at === 0 && !picked) parts.push(make('p', {className: 'cg-lead', textContent: 'Each card has a line of Lean, the language of the proof checker, and a quick reading of it in English. The machine accepts all three lines. One reading is misleading. Which one?'}));
       parts.push(make('div', {className: 'cg-bar'}, make('h3', {tabIndex: -1, textContent: `${at + 1}. ${round.title}`}), dots()));
       parts.push(make('div', {className: 'cg-cards'}, ...orders[at].map(c => picked
         ? make('div', {className: `cg-card ${c.trap ? 'trap' : 'good'}`}, ...face(c),
-          make('span', {className: 'cg-verdict', textContent: c.trap ? 'The reading is wrong' : 'The reading is right'}), make('p', {className: 'cg-why', textContent: c.why}))
+          make('span', {className: 'cg-verdict', textContent: c.trap ? 'The reading is misleading' : 'The reading is right'}), make('p', {className: 'cg-why', textContent: c.why}))
         : make('button', {type: 'button', className: 'cg-card', onclick: () => { results.push(!!c.trap); draw('.cg-after p'); }}, ...face(c)))));
       if (picked) parts.push(make('div', {className: 'cg-after'},
-        make('p', {tabIndex: -1}, make('strong', {textContent: results[at] ? 'You caught it. ' : 'Not that one. The wrong reading is marked in red. '}), round.lesson),
+        make('p', {tabIndex: -1}, make('strong', {textContent: results[at] ? 'You caught it. ' : 'Not that one. The misleading reading is marked in red. '}), round.lesson),
         make('button', {type: 'button', className: 'cg-go', textContent: at + 1 < rounds.length ? 'Next round' : 'See how you did', onclick: () => { at++; draw(at < rounds.length ? '.cg-bar h3' : '.cg-score'); }})));
     }
     parts.push(make('p', {className: 'cg-foot', textContent: 'These are textbook examples made for this game, each checked in Lean 4 with the same Mathlib library as the proof. None comes from the proof of the Riemann hypothesis, and they do not suggest a mistake in it.'}));
@@ -109,7 +109,7 @@ const catchGame = (() => {
     if (target) {
       target.style.outline = 'none';
       target.focus({preventScroll: true});
-      // A new round starts at the top; after an answer, make sure the wrong reading is in sight.
+      // A new round starts at the top; after an answer, make sure the misleading reading is in sight.
       if (focus === '.cg-after p') root.querySelector('.trap').scrollIntoView({block: 'nearest'});
       else target.scrollIntoView({block: 'center'});
     }

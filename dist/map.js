@@ -7,7 +7,8 @@ const proofMap = (() => {
   const kinds = {
     open: ['No reviewer yet', 'Nobody has taken this unit yet.'],
     out: ['Out for review, result pending', 'With reviewers now. It is not approved.'],
-    partial: ['Review recorded, threshold not met', 'A review is in the register, but not enough approvals yet.'],
+    half: ['One approval received, second review pending', 'One reviewer has approved it. The threshold is not met yet.'],
+    partial: ['Review recorded, no approval yet', 'A review is in the register, but it is not an approval.'],
     gap: ['Open gap reported', 'A reviewer reported a gap that is not resolved.'],
     covered: ['Review threshold met', 'The register’s threshold was reached.'],
   };
@@ -24,6 +25,7 @@ const proofMap = (() => {
 .pm-field a{scroll-margin:60px 0 230px}
 .pm-t{position:absolute;display:block;border-radius:2px;box-sizing:border-box;border:1px solid #aab4a8;background:#f4f2ea;background-size:100% 100%}
 .pm-t.out{border-color:#205d9a;background:repeating-linear-gradient(45deg,#205d9a 0 2.5px,#b9cfe5 2.5px 5px)}
+.pm-t.half{border-color:#17634b;background:linear-gradient(90deg,#17634b 50%,#e3f0d8 50%)}
 .pm-t.partial{border-color:#205d9a;background:#205d9a}
 .pm-t.gap{border-color:#a62532;background:#a62532}
 .pm-t.covered{border-color:#17634b;background:#17634b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5 7 12l5.5-7.5' fill='none' stroke='%23fffdf6' stroke-width='2.4'/%3E%3C/svg%3E") center/100% 100%}
@@ -42,7 +44,7 @@ const proofMap = (() => {
   let selected = null, only = null, watcher = null, touch = false;
   const kindOf = id => {
     const key = unitState(id).key;
-    return key === 'covered' || key === 'gap' ? key : outForReview(id) ? 'out' : key === 'partial' ? 'partial' : 'open';
+    return key === 'covered' || key === 'gap' ? key : approvalsOf(id) > 0 ? 'half' : outForReview(id) ? 'out' : key === 'partial' ? 'partial' : 'open';
   };
   const hrefOf = id => id === 'statement' ? '#statement' : '#unit/' + encodeURIComponent(id);
   const titleOf = id => id === 'statement' ? 'Does the formal statement say RH?' : units.get(id).title || id;
@@ -69,7 +71,7 @@ const proofMap = (() => {
 
     const inspect = id => {
       const k = kind.get(id), n = reviewersOf(id), need = register.requiredApprovals;
-      const places = k === 'covered' || k === 'gap' || !outFile ? '' : n === 0 ? `${need} reviewers are needed.`
+      const places = k === 'covered' || k === 'gap' || !outFile ? '' : k === 'half' && outForReview(id) ? 'Another reviewer has it now.' : n === 0 ? `${need} reviewers are needed.`
         : n < need ? `${n} of ${need} reviewers so far: one place is left.` : `${plural(n, 'reviewer')} so far.`;
       card.replaceChildren(
         el('p', {className: 'pm-state'}, swatch(k), kinds[k][0]),
@@ -153,6 +155,8 @@ const proofMap = (() => {
       .map(k => { const b = el('button', {type: 'button', title: 'Show only these', onclick: () => filterBy(only === k ? null : k)}, swatch(k),
         el('span', {}, el('strong', {textContent: count(k).toLocaleString()}), ' ' + (k === 'open' && !outFile ? 'Awaiting first review' : kinds[k][0].toLowerCase()))); b.dataset.kind = k; return b; }));
 
+    // The progress bar counts these as out for review too, so say how the two counts fit together.
+    const both = all.filter(id => kind.get(id) === 'half' && outForReview(id)).length;
     const asOf = outFile && new Date(outFile.asOf + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
     const holder = el('div', {}, el('p', {className: 'pm-top', textContent: 'The Riemann hypothesis'}), field,
       el('p', {className: 'pm-base', textContent: 'Foundations'}));
@@ -166,7 +170,7 @@ const proofMap = (() => {
       key,
       el('div', {className: 'pm-body'}, holder, card),
       el('p', {className: 'small', textContent: `Lean has checked the logic of the whole proof. The colours show only the human audit, which is pending. “Review threshold met” means approvals from ${register.requiredApprovals} different reviewers and no open gap; it does not mean the mathematical community has accepted the proof.` +
-        (asOf ? ` Out-for-review counts are as of ${asOf}.` : ' The out-for-review counts could not be loaded, so units already with reviewers are not marked.')}),
+        (asOf ? ` Out-for-review counts are as of ${asOf}.` + (both ? ` ${plural(both, 'unit')} with one approval ${both === 1 ? 'is' : 'are'} also with another reviewer, so the progress bar counts ${both === 1 ? 'it' : 'them'} as out for review too.` : '') : ' The out-for-review counts could not be loaded, so units already with reviewers are not marked.')}),
     ];
   }
   return {

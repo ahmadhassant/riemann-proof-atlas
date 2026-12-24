@@ -639,6 +639,7 @@ class GameAndMap(unittest.TestCase):
     def test_map_keeps_out_for_review_apart_from_approved_and_names_nobody(self):
         self.assertIn('Out for review, result pending', self.MAP)
         self.assertIn('Review threshold met', self.MAP)
+        self.assertIn('One approval received, second review pending', self.MAP)
         for word in ('onBehalfOf', 'signature', '.reviewer)'):
             self.assertNotIn(word, self.MAP)
 
