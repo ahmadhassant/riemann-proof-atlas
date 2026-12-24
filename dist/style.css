@@ -41,11 +41,10 @@ footer{display:block}
 .intro a{color:#c1dfae}
 .progress-row p{margin:10px 0 4px}
 .progress.out span{background:repeating-linear-gradient(45deg,#205d9a 0 4px,#9dbbd8 4px 8px)}
-
-header>a{display:flex;align-items:center;gap:9px}.mark{flex:none}
-.ask h2{font-family:Georgia,serif;margin:0;line-height:1.1;text-wrap:balance}.ask p{margin:0}.ask svg{display:block}
-.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);gap:28px clamp(32px,4vw,80px);align-items:center;max-width:none}
-.intro .ask{grid-column:2;grid-row:1;max-width:410px;justify-self:end;width:100%}.intro .lead{grid-column:1;grid-row:1}
-.ask h2{font-size:clamp(1.9rem,2.9vw,2.6rem)}.ask svg{width:100%;height:auto;margin:0 0 22px}
-.intro .ask p{font-size:1rem;letter-spacing:0;color:#fffaed;margin-top:12px}.ask h2 em{font-style:italic;color:#f7a78d}
-@media(max-width:900px){.intro{grid-template-columns:minmax(0,1fr)}.intro .ask,.intro .lead{grid-column:1;grid-row:auto}.intro .ask{justify-self:start}.ask svg{max-width:330px}}
+/* The banner. Its drawing has its own width and height in index.html, so it stays small whatever stylesheet a browser holds. */
+header>a{display:flex;align-items:center}.mark{flex:none}
+.ask h2{font-size:clamp(1.7rem,2.4vw,2.2rem);line-height:1.12;margin:16px 0 0;text-wrap:balance}.ask h2 em{color:#f7a78d}.ask svg{display:block;max-width:100%}
+.intro .ask p{font-size:.95rem;letter-spacing:0;color:#fffaed;margin:10px 0 0}
+.intro.with-ask{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px clamp(32px,4vw,80px);align-items:center}
+.with-ask .ask{grid-column:2;grid-row:1}.with-ask .lead{grid-column:1;grid-row:1}
+@media(max-width:900px){.intro.with-ask{grid-template-columns:minmax(0,1fr)}.with-ask .ask,.with-ask .lead{grid-column:1;grid-row:auto}.ask svg{width:230px;height:auto}}

@@ -9,6 +9,7 @@ certificate.json when ATLAS_PROOF_SOURCE names a clone of the pinned edition; th
 fails rather than publish a site whose certificate checks did not pass.
 """
 from pathlib import Path
+from hashlib import sha256
 import json
 import os
 import re
@@ -22,6 +23,21 @@ import certificate  # noqa: E402
 import out_for_review  # noqa: E402
 
 FILES = ['index.html', 'style.css', 'app.js', 'proof.js', 'units.json', 'lean-evidence.json', 'statement.json']
+
+
+def version_assets(out):
+    """Tag the stylesheet and script links with a hash of their content (style.css?v=1a2b3c4d5e).
+
+    GitHub Pages lets browsers keep files for ten minutes, each on its own clock, so without this a
+    returning visitor can get a new page with an old stylesheet.
+    """
+    page = out / 'index.html'
+    html = page.read_text(encoding='utf-8')
+    for name in ('style.css', 'config.js', 'proof.js', 'app.js'):
+        if html.count(f'"{name}"') != 1:
+            raise SystemExit(f'dist/index.html should link {name} exactly once.')
+        html = html.replace(f'"{name}"', f'"{name}?v={sha256((out / name).read_bytes()).hexdigest()[:10]}"')
+    page.write_text(html, encoding='utf-8')
 
 
 def assemble(repo, out, fetch):
@@ -40,6 +56,7 @@ def assemble(repo, out, fetch):
     # The reviewer guide and the plain-mathematics notes (docs/notes/<unit>.pdf) are linked from the site.
     shutil.copytree(ROOT / 'docs', out / 'docs', dirs_exist_ok=True)
     (out / 'config.js').write_text('const atlasConfig = ' + json.dumps({'repo': repo}) + ';\n', encoding='utf-8')
+    version_assets(out)
     reviews.collect(fetch=fetch, out=out / 'reviews.json')
     source = os.environ.get('ATLAS_PROOF_SOURCE')
     if source:

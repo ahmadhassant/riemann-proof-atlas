@@ -3,7 +3,9 @@
 Run from the repository root:  python -m unittest discover -s tests -v
 """
 from pathlib import Path
+import hashlib
 import json
+import re
 import os
 import shutil
 import stat
@@ -83,6 +85,18 @@ class Blocker1RepositoryAndBranch(unittest.TestCase):
             self.assertIn('"someone/riemann-proof-atlas"', (out / 'config.js').read_text(encoding='utf-8'))
             for name in ('index.html', 'app.js', 'proof.js', 'units.json', 'reviews.json', 'build-report.json'):
                 self.assertTrue((out / name).exists(), name)
+
+    def test_a_new_page_never_uses_an_old_stylesheet_or_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'site'
+            assemble_site.assemble('someone/riemann-proof-atlas', out, None)
+            html = (out / 'index.html').read_text(encoding='utf-8')
+            for name in ('style.css', 'config.js', 'proof.js', 'app.js'):
+                tag = hashlib.sha256((out / name).read_bytes()).hexdigest()[:10]
+                self.assertIn(f'"{name}?v={tag}"', html, name)
+        # A drawing without its own size fills the page whenever the stylesheet is missing or old.
+        for svg in re.findall(r'<svg[^>]*>', html):
+            self.assertRegex(svg, r' width="\d+" height="\d+"')
 
     def test_no_placeholder_config_is_committed(self):
         tracked = subprocess.run(['git', 'ls-files', 'dist/config.js'], cwd=ROOT, capture_output=True, text=True).stdout
