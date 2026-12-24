@@ -22,7 +22,7 @@ import reviews  # noqa: E402
 import certificate  # noqa: E402
 import out_for_review  # noqa: E402
 
-FILES = ['index.html', 'style.css', 'app.js', 'proof.js', 'units.json', 'lean-evidence.json', 'statement.json']
+FILES = ['index.html', 'style.css', 'app.js', 'catch.js', 'map.js', 'proof.js', 'units.json', 'lean-evidence.json', 'statement.json']
 
 
 def version_assets(out):
@@ -33,7 +33,7 @@ def version_assets(out):
     """
     page = out / 'index.html'
     html = page.read_text(encoding='utf-8')
-    for name in ('style.css', 'config.js', 'proof.js', 'app.js'):
+    for name in ('style.css', 'config.js', 'proof.js', 'catch.js', 'map.js', 'app.js'):
         if html.count(f'"{name}"') != 1:
             raise SystemExit(f'dist/index.html should link {name} exactly once.')
         html = html.replace(f'"{name}"', f'"{name}?v={sha256((out / name).read_bytes()).hexdigest()[:10]}"')

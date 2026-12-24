@@ -43,6 +43,7 @@ const route = () => {
   if (hash === 'about') return {kind: 'about'};
   if (hash === 'statement') return {kind: 'statement'};
   if (hash === 'volunteer') return {kind: 'volunteer'};
+  if (hash === 'catch' || hash === 'map') return {kind: hash};
   return {kind: 'step', id: steps.has(hash) ? hash : 'rh'};
 };
 const el = (tag, props = {}, ...children) => {
@@ -221,7 +222,7 @@ function progressBars() {
     rows.push(bar('Out for review, result pending', out.length, 'out'),
       el('p', {className: 'small', textContent: `${plural(out.length, 'unit')} ${out.length === 1 ? 'is' : 'are'} with these reviewers now${usual} (as of ${asOf}). ` +
         `${plural(open, 'unit')} ${open === 1 ? 'has' : 'have'} no reviewer yet` + (needSecond ? `, and ${plural(needSecond, 'unit')} ${needSecond === 1 ? 'has' : 'have'} only one.` : '.')}),
-      route().kind === 'volunteer' ? '' : el('p', {className: 'small'}, el('a', {href: '#volunteer', textContent: 'Choose a unit to review'})));
+      route().kind === 'volunteer' ? '' : el('p', {className: 'small'}, el('a', {href: '#map', textContent: 'See the map of all units'}), ' · ', el('a', {href: '#volunteer', textContent: 'Choose a unit to review'})));
   }
   return el('div', {}, ...rows);
 }
@@ -501,12 +502,18 @@ function render() {
   try { tree(); } catch (e) { console.error(e); }
   try { dashboard(); } catch (e) { console.error(e); }
   const r = route();
+  // The game and the map use the full width, without the proof tree beside them.
+  const wide = r.kind === 'catch' || r.kind === 'map';
+  document.querySelector('aside').hidden = wide;
+  document.querySelector('main').style.display = wide ? 'block' : '';
   try {
     if (r.kind === 'unit') renderUnit(r.id);
     else if (r.kind === 'library') renderLibrary(r.id);
     else if (r.kind === 'about') renderAbout();
     else if (r.kind === 'statement') renderStatement();
     else if (r.kind === 'volunteer') renderVolunteer();
+    else if (r.kind === 'catch') show(catchGame.node());
+    else if (r.kind === 'map') show(proofMap.node());
     else renderStep(steps.get(r.id));
   } catch (e) {
     console.error(e);

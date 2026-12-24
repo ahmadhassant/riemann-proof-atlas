@@ -126,6 +126,7 @@ workflow and every site deploy run it without the rebuild, and the site shows it
 | Path | Contents |
 | --- | --- |
 | `dist/` | The static site: `index.html`, `app.js`, `proof.js` (reading map), `units.json` (review units), `reviews.json` (register), `lean-evidence.json` |
+| `dist/catch.js`, `dist/map.js` | The “Can you catch it?” game (its Lean lines are proved in `docs/games/Catch.lean`) and the map of the proof |
 | `reviews/` | One JSON file per review |
 | `data/` | Build report, dependency graph (`depgraph.jsonl.gz` raw, `declarations.json.gz` per declaration) |
 | `scripts/` | `build.py` (reading map), `run_lean_checks.py` (Lean evidence), `DepGraph.lean` + `graph.py` (dependency graph and units), `reviews.py` (register), `statement.py` (the statement pilot unit, quoted from pinned Mathlib), `certificate.py` (audit certificate) |

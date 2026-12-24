@@ -91,7 +91,7 @@ class Blocker1RepositoryAndBranch(unittest.TestCase):
             out = Path(tmp) / 'site'
             assemble_site.assemble('someone/riemann-proof-atlas', out, None)
             html = (out / 'index.html').read_text(encoding='utf-8')
-            for name in ('style.css', 'config.js', 'proof.js', 'app.js'):
+            for name in ('style.css', 'config.js', 'proof.js', 'catch.js', 'map.js', 'app.js'):
                 tag = hashlib.sha256((out / name).read_bytes()).hexdigest()[:10]
                 self.assertIn(f'"{name}?v={tag}"', html, name)
         # A drawing without its own size fills the page whenever the stylesheet is missing or old.
@@ -431,7 +431,7 @@ class Blocker5SitesPackage(unittest.TestCase):
         bundle = (ROOT / 'dist' / 'server' / 'index.js').read_text(encoding='utf-8')
         html = (ROOT / 'dist' / 'index.html').read_text(encoding='utf-8')
         app = (ROOT / 'dist' / 'app.js').read_text(encoding='utf-8')
-        needed = {'config.js', 'proof.js', 'app.js', 'style.css'} & set(html.replace('"', ' ').split())
+        needed = {'config.js', 'proof.js', 'catch.js', 'map.js', 'app.js', 'style.css'} & set(html.replace('"', ' ').split())
         needed |= {'units.json', 'reviews.json', 'lean-evidence.json', 'build-report.json'}
         for name in needed:
             self.assertIn(f'"/{name}"', bundle, name)
@@ -616,6 +616,37 @@ class SiteAuditFixes(unittest.TestCase):
         self.assertIn('reviewers who complete two units are invited to co-author the results paper', site)
         for word in ('deadline', 'weeks', 'by the end of'):
             self.assertNotIn(word, site.lower())
+
+
+class GameAndMap(unittest.TestCase):
+    """The "Can you catch it?" game and the map of the proof."""
+
+    CATCH = (ROOT / 'dist' / 'catch.js').read_text(encoding='utf-8')
+    MAP = (ROOT / 'dist' / 'map.js').read_text(encoding='utf-8')
+
+    def test_every_line_in_the_game_is_proved_in_the_lean_file(self):
+        lean = (ROOT / 'docs' / 'games' / 'Catch.lean').read_text(encoding='utf-8')
+        lines = [a or b for a, b in re.findall(r"""\blean: (?:'([^']+)'|"([^"]+)")""", self.CATCH)]
+        self.assertEqual(len(lines), 15)
+        self.assertEqual(self.CATCH.count('trap: true'), 5)
+        for line in lines:
+            self.assertRegex(lean, r'theorem r\w+ : ' + re.escape(line) + r' :=', line)
+        self.assertNotIn('sorry', lean)
+
+    def test_game_says_its_examples_are_not_from_the_proof(self):
+        self.assertIn('None comes from the proof of the Riemann hypothesis, and they do not suggest a mistake in it.', self.CATCH)
+
+    def test_map_keeps_out_for_review_apart_from_approved_and_names_nobody(self):
+        self.assertIn('Out for review, result pending', self.MAP)
+        self.assertIn('Review threshold met', self.MAP)
+        for word in ('onBehalfOf', 'signature', '.reviewer)'):
+            self.assertNotIn(word, self.MAP)
+
+    def test_both_carry_their_own_styles(self):
+        css = (ROOT / 'dist' / 'style.css').read_text(encoding='utf-8')
+        for name, prefix in ((self.CATCH, 'cg-'), (self.MAP, 'pm-')):
+            self.assertIn('const css = `', name)
+            self.assertNotIn('.' + prefix, css)
 
 
 class OutForReview(unittest.TestCase):
