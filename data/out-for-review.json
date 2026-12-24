@@ -16,6 +16,7 @@
   "Lib.Analytic.ZeroSymmetry": 2,
   "Lib.CM.KroneckerLimit": 2,
   "Lib.CM.Sigma.Basic": 2,
+  "Lib.CM.Sigma.ThetaSections": 1,
   "Lib.ClassField.Global.Chebotarev": 2,
   "Lib.ClassField.Places.GaloisDefs": 2,
   "Lib.DiscreteSeries.Bessel.SchurBound": 2,
