@@ -472,6 +472,7 @@ function renderVolunteer() {
     el('ul', {},
       el('li', {}, el('strong', {textContent: 'No Lean or Mathlib knowledge is needed.'}), ' For a unit you review, we provide a plain-mathematics note, written like a short paper, that states what the unit proves and how, and ends with the questions a reviewer answers. You check the mathematics.'),
       el('li', {}, el('strong', {textContent: 'Submit on GitHub or by email.'}), ' Use the Write a review button on a unit’s page, or email a signed review to ', el('a', {href: `mailto:${CONTACT}`, textContent: CONTACT}), ' and a maintainer files it on your behalf, under your name.'),
+      el('li', {}, el('strong', {textContent: 'If reviewers disagree.'}), ' A reported gap keeps the unit open until a resolution is recorded. Each substantive gap needs a documented answer and a second review by a relevant specialist. If two specialists disagree, the unit goes to a third specialist, who breaks the tie, and any remaining dissent stays on record. The register does not check these steps itself; a maintainer applies them.'),
       el('li', {}, el('strong', {textContent: 'Credit.'}), ' ' + CREDIT),
       el('li', {}, el('strong', {textContent: 'Choose a unit.'}), ' The filter beside the proof tree lists units that need a first or a second reviewer, and units that already have a note. Or tell us your area and we will suggest a unit and send its note.')),
     el('p', {}, el('a', {className: 'button', href: volunteerMail(), textContent: 'Volunteer by email'}), ' ',
