@@ -1,0 +1,14 @@
+{
+  "id": "issue-18",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.General.LinearAlgebra.MatrixNormBounds",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Daidipya Mathur (passed on 26 December 2026), filed on their behalf with their permission to publish. It answers the six questions of the unit note \"Auerbach's lemma, ultrametric matrix bounds and Gram norms\" (plain-mathematics explanation of Lib.General.LinearAlgebra.MatrixNormBounds, v1, 13 December 2026, 4 pages), source lsernau/grh-lean @72fead1.\n\n**Q1. Auerbach's lemma (Lemma 1).** \"The statement is correct and the proof is complete. The hypotheses are sufficient: continuity of φ is not needed.\"\n\n**Q2. Ultrametric bound (Lemma 2).** \"The statement is correct and the proof is complete (including the degenerate cases). However, there is a mistake in the lean note below. It says \"The hypothesis c ≥ 0 matters only when m is empty.\", which swaps m and l, When m is empty, every x has ||x||=0, and (Mx)i is an empty sum, so ||Mx||=0, so ||Mx||<=c||x|| becomes 0<=c.0 which is true for all c, but when l is empty, the matrix has no entries, so |Mij|<=c holds vacuously for c<0 (say c=-1) as well, while, ||Mx||=0 and we can pick some x with ||x||=1, so ||Mx||<=c||x|| becomes 0<=-1 which is false.\"\n\n**Q3. Duality (Lemma 3).** \"The proof is correct including the case N = 0 and the fact that σ may be discontinuous.\"\n\n**Q4. Triangle inequality (Lemma 4).** \"The deduction from Lemma 3 is correct and complete.\"\n\n**Q5. Clarity.** Two suggestions: \"In F4, it would be clearer to explicitly quantify \"for all x, y in the normed field.\"\" and \"In F6, it would be clearer to note that G and q are as in F5.\"\n\n**Q6. Conclusion.** \"Verified — the definitions are sensible, all four lemmas are correct under the stated hypotheses, and the proofs are complete (with the one minor error in the expository remark after Lemma 2 and the two small clarity remarks in Q5).\" Publication in the Atlas's public register: yes. CC BY 4.0 publication and citation with name: yes.\n\nSigned: Daidipya Mathur, IIT Roorkee.\n\nScope: this review checks the argument of the note, which takes the facts F1 to F6 (Mathlib and the units Lib.GLn.SchurModule.WeylKernel and Lib.GLn.SchurModule.GramMatrix) as given. It is not a review of those inputs or of the Lean source.\n\n**Maintainer's comment on the point in Q2.** The reviewer is right. The mistake is in a remark of our explanatory note (the paragraph after Lemma 2), not in a lemma, a proof or the Lean source, whose lemma assumes c ≥ 0. It is corrected in v1.1 of the note, together with the two points of Q5.",
+  "signature": null,
+  "onBehalfOf": "Daidipya Mathur, IIT Roorkee",
+  "issue": 18,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-25T23:12:15Z"
+}
