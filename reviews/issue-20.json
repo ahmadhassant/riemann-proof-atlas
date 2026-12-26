@@ -1,0 +1,14 @@
+{
+  "id": "issue-20",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.Analytic.ZeroSymmetry",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Juan Ferrera (LaTeX report, passed on 26 December 2026), filed on his behalf with his permission to publish. It answers the six questions of the unit note \"Zeros of L(s, χ) and of L(1 − s, χ̄) for every Dirichlet character\" (plain-mathematics explanation of Lib.Analytic.ZeroSymmetry, v1, 11 December 2026, 4 pages), source lsernau/grh-lean @72fead1.\n\n**Q1. Euler factors (Lemma 1).** \"The proof is correct, although the following argument is shorter: If χ(p) = p^s then |χ(p)| = p^(Re s). As χ(p) is an unit root, it follows that p^(Re s) = 1 and consequently Re s = 0.\"\n\n**Q2. Reduction to the primitive character (Lemmas 2–3, Steps 1, 2 and 7).** \"Indeed Lemma 2 is M1 and Lemma 3 follows from the definition of gamma factor. Steps 1, 2 and 7 are correct since 1 − s ≠ 0 ≠ s by Theorem hypotheses.\"\n\n**Q3. The functional equation (Steps 3–6).** \"I would write step 3 as follows: \"If γ_χ(s) = 0 we are done, otherwise γ_ψ(s) ≠ 0 too by Lemma 3\". For step 6 I would write \"since γ_ψ̄(s) never vanishes.\" instead of \"whatever the denominator\".\"\n\n**Q4. Hypotheses and conventions.** \"The hypotheses are correct.\"\n\n**Q5. Clarity.** \"I would prefer to write the proof avoiding the Lean conventions. In other words, it is enough to define Λ(s, ψ) = γ_ψ(s) L(s, ψ).\"\n\n**Q6. Conclusion.** \"The proof is correct but unnecessarily dark. You may publish the note.\" CC BY 4.0 publication and citation with name: yes (26 December 2026).\n\nSigned: Juan Ferrera, emeritus professor, Universidad Complutense de Madrid (UCM).\n\nScope: this review checks the argument of the note, which takes the Mathlib facts M1 to M5 as given. It is not a review of those inputs or of the Lean source.\n\n**Maintainer's comment.** All points are presentation suggestions; none is an error in the argument. Q1: the shorter argument is equivalent and will replace the proof of Lemma 1 in note v1.1. Q3, Step 3: this is exactly how the Lean proof is structured (case split on γ_χ(s) = 0). Q3, Step 6, and Q5: for the classical functions the gamma factor never vanishes (1/Γ is entire), so the reviewer's wording is right classically. Mathlib, however, gives Γ the value 0 at its poles, and γ_ψ̄(1 − s) is at a pole when, for example, ψ is even and s = 3; the Lean proof then uses x/0 = 0, which is why the note says \"whatever the denominator\". Note v1.1 will give the classical argument with Λ = γL, as the reviewer suggests, and move the Lean conventions to a remark.",
+  "signature": null,
+  "onBehalfOf": "Juan Ferrera, Emeritus Professor, Universidad Complutense de Madrid (UCM)",
+  "issue": 20,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-26T20:45:43Z"
+}
