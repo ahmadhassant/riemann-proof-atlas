@@ -1,0 +1,14 @@
+{
+  "id": "issue-21",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.General.LinearAlgebra.IdempotentRadical",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Jehad Al Jaraden on 26 December 2026, filed on their behalf with their permission to publish. It answers the six questions of the unit note \"The unipotent radical attached to an idempotent matrix\" (plain-mathematics explanation of Lib.General.LinearAlgebra.IdempotentRadical, v1, 18 December 2026, 5 pages), source lsernau/grh-lean @72fead1.\n\n**Q1. Blocks (Lemmas 1-3).** \"The definition of B(ε) is sound and well posed. Lemmas 1-3 are mathematically correct, and the proofs are clear and complete.\"\n\n**Q2. The radical (Lemmas 4-7).** \"The map u(Y) is well defined. The proofs establishing its basic properties, the homomorphism property, and continuity are all rigorous and correct.\"\n\n**Q3. Polynomials (Lemmas 8-9).** \"Both lemmas are correct. The invocation of condition F1 in Lemma 8 works precisely as stated, and the desired conclusion follows cleanly.\"\n\n**Q4. Conjugation (Lemmas 10-11 and Theorem 12).** \"I verified the computations in this section carefully, particularly those in Lemma 10. The order of matrix multiplication is handled accurately throughout, and the hypotheses of Theorem 12 are sufficient to yield the result.\"\n\n**Q5. Clarity.** \"The exposition is lucid and easy to follow overall.\" Two minor suggestions: state explicitly that the hypotheses of Lemmas 9 and 10 imply that ε is idempotent; display a couple of equations in Lemma 8 more transparently. \"Neither remark affects the validity of the proofs.\"\n\n**Q6. Conclusion.** \"Approve. To the extent of my verification, all statements and proofs are correct, and I found no errors or logical gaps. Please note that my review was confined to the mathematical write-up and did not include an independent check of the Lean formalization. I consent to the publication of this review in the Atlas public register under the CC BY 4.0 license and to its citation under my name in papers concerning the Atlas.\"\n\nSigned: Prof. Jehad Al Jaraden, Department of Mathematics, College of Sciences, Al-Hussein Bin Talal University, Ma'an, Jordan. 26 December 2026.\n\nScope: this review checks the argument of the note, which takes the facts F1 to F3 (Mathlib and the lemma aeval_semiconj of the unit Lib.General.LinearAlgebra.MatrixPolynomials) as given. It is not a review of those inputs or of the Lean source.\n\n**Maintainer's comment.** The first Q5 point holds: from ε p(g) = p(g) and p(g) ε = ε one gets ε² = ε (p(g) ε) = (ε p(g)) ε = p(g) ε = ε. Both points will go into note v1.1.",
+  "signature": null,
+  "onBehalfOf": "Jehad Al Jaraden, Department of Mathematics, College of Sciences, Al-Hussein Bin Talal University, Ma'an, Jordan",
+  "issue": 21,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-26T20:51:39Z"
+}
