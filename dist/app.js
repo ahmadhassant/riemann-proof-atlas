@@ -527,6 +527,9 @@ function renderReviewers() {
       stat(lowerBound(community?.institutions), 'Institutions'), stat(ready ? register.records.length : null, 'Reviews recorded')),
     community ? el('p', {className: 'small'}, 'Country and institution counts include only supported affiliations as of ' + community.asOf + '.') : null,
     el('p', {className: 'reviewer-disclaimer', textContent: 'Taking part in the Atlas does not imply endorsement of the proof or its conclusions. Each reviewer is responsible only for the units they examined. Affiliations are given for identification and do not imply endorsement by the institution.'}),
+    el('section', {},
+      el('h3', {}, 'Coordination'),
+      el('p', {}, "Ahmad Hassanat, Faculty of Information Technology, Mutah University, Al-Karak, Jordan. Founder and coordinator of the Atlas. The coordinator organises the audit and files reviews received by email under the reviewers' names. The coordinator's own opinion does not count as a review.")),
     !loaded ? el('p', {}, 'Loading reviews…') : !directory || !outFile || !ready
       ? el('p', {className: 'note'}, 'Some reviewer data could not be loaded. Reload to try again.') : null,
     el('h3', {}, 'Reviews returned'),

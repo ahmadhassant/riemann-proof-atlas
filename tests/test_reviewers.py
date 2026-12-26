@@ -111,6 +111,13 @@ const el = (tag, props, ...children) => ({tag, ...props, children:children.filte
 let tree;
 const show = (...nodes) => { tree = JSON.stringify(nodes); };
 renderReviewers();
+const page = JSON.parse(tree);
+const stats = page.findIndex(node => node?.className === 'reviewer-stats');
+const coordination = page.findIndex(node => node?.children?.[0]?.children?.[0] === 'Coordination');
+const returned = page.findIndex(node => node?.children?.[0] === 'Reviews returned');
+assert.ok(stats >= 0 && stats < coordination && coordination < returned);
+assert.match(JSON.stringify(page[coordination]), /coordinator's own opinion does not count as a review/);
+assert.doesNotMatch(JSON.stringify(page.filter(node => node?.tag === 'table')), /Ahmad Hassanat/);
 assert.equal((tree.match(/"scope":"row"/g)||[]).length, 2);
 assert.match(tree, /Reported gap #2/);
 assert.match(tree, /University/);
