@@ -1,5 +1,5 @@
 {
- "asOf": "2026-12-26",
+ "asOf": "2026-12-27",
  "people": 126,
  "reviewers": {
   "Lib.Adelic.Hecke.Basic": 2,
@@ -7,7 +7,7 @@
   "Lib.Adelic.QuotientMeasure.MovingTheQuotient": 2,
   "Lib.Adelic.QuotientMeasure.UnfoldingInStages": 2,
   "Lib.Analytic.DirichletTheta": 2,
-  "Lib.Analytic.EntireLFunction": 2,
+  "Lib.Analytic.EntireLFunction": 3,
   "Lib.Analytic.Landau": 3,
   "Lib.Analytic.PolyaVinogradov": 2,
   "Lib.Analytic.PrimeNumberTheorem.LFunctionGrowth": 2,
@@ -38,7 +38,7 @@
   "Lib.GaloisRep.Main.DivisibleSelmerModules": 1,
   "Lib.General.Algebra.AbsIntegrallyClosed": 2,
   "Lib.General.Algebra.BlockFittingBound": 2,
-  "Lib.General.Algebra.IntegralPowerSeries": 1,
+  "Lib.General.Algebra.IntegralPowerSeries": 2,
   "Lib.General.Algebra.MultivariatePolynomials": 2,
   "Lib.General.Algebra.ResidueSums": 2,
   "Lib.General.Algebra.SharpMinors": 2,
