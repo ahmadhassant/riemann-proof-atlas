@@ -74,12 +74,16 @@ joined as reviewers and, for each unit, how many have reviewed it or agreed to. 
 The [reviewers page](https://ahmadhassant.github.io/riemann-proof-atlas/#reviewers) groups
 the current issue register by the same identity as the coverage calculation. When recording
 a new reviewer, add their signed name and affiliation to `reviewed` in `data/reviewers.json`.
-Omit country if unclear. The build rejects unmatched or missing entries. Remove their entry
+Omit country if unclear. An unlisted reviewer appears automatically from the public
+signature with no country and a build warning. Unsigned records show the GitHub login.
+The directory build uses the register’s reviewer_key without changing reviews.json.
+An unmatched directory entry still fails validation. Remove the reviewer’s entry
 from `agreed` when the first review is recorded. Only list volunteers there with explicit
 permission to publish name, affiliation, country and area, recording consentDate as YYYY-MM-DD.
 Keep correspondence and working files outside the repository. Refresh community.asOf and
-the two aggregate counts alongside the joined count. Count distinct known affiliations
-across participants, merging aliases and excluding independent researchers from institutions.
+the two aggregate counts alongside the joined count. Use only self-reported affiliations,
+institutional email domains or the institution’s own profile pages. Report lower bounds,
+merging aliases and excluding independent researchers from institution counts.
 
 ## How the review is organised
 

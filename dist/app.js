@@ -465,18 +465,27 @@ function renderStatement() {
     el('p', {className: 'small', textContent: 'Reviews of this unit are published as signed notes, so the form asks for your name and affiliation.'}),
     reviewButton('statement'));
 }
-// Group the live issues using reviews.py's reviewer_key, including resolved gaps.
+// Use the build's reviewer_key lookup. If the directory is unavailable, the public
+// register still supplies signed names, affiliations and all verdicts.
+function signedReviewer(r) {
+  const [name, ...rest] = (r.onBehalfOf || r.signature || '').split(',');
+  return {name: name.trim() || r.reviewer, affiliation: rest.join(',').trim()};
+}
+
 function reviewerRows(records, keys, directory) {
   const groups = new Map();
   for (const record of records) {
-    const key = keys?.[record.id] || record.id;
+    const key = keys?.[record.id] || (record.onBehalfOf
+      ? 'signed:' + signedReviewer(record).name.replace(/[.\s]+/g, ' ').trim().toLowerCase()
+      : 'github:' + record.reviewer.toLowerCase());
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(record);
   }
   return Array.from(groups.values(), issues => {
-    const names = issues.map(r => (r.onBehalfOf || r.signature || '').split(',')[0].trim());
-    const person = directory?.reviewed.find(p => names.includes(p.name));
-    return {...(person || {name: names.find(Boolean) || issues[0].reviewer}),
+    const signed = issues.filter(r => r.onBehalfOf || r.signature).map(signedReviewer);
+    const person = directory?.reviewed.find(p => signed.some(s => s.name === p.name && s.affiliation.startsWith(p.affiliation)));
+    const fallback = signed.find(s => s.affiliation) || signed[0] || signedReviewer(issues[0]);
+    return {...(person || fallback),
       issues: issues.sort((a, b) => a.issue - b.issue)};
   });
 }
@@ -507,22 +516,24 @@ function renderReviewers() {
   const community = directory?.community;
   const ready = registerReady();
   const stat = (value, label) => el('div', {}, el('strong', {}, value ?? '—'), label);
-  const rows = ready ? reviewerRows(register.records, register.reviewerKeys, directory) : [];
+  const lowerBound = n => Number.isInteger(n) ? 'at least ' + n : null;
+  const rows = ready ? reviewerRows(register.records, directory?.reviewerKeys, directory) : [];
+  const agreed = directory?.agreed.filter(p => !rows.some(row => row.name === p.name));
   show(
     el('h2', {textContent: 'Reviewers'}),
     el('p', {className: 'audit-line', textContent: "Lean kernel-checked. The Atlas's structured human audit is pending."}),
     el('div', {className: 'reviewer-stats'},
-      stat(outFile?.people, 'Reviewers who have joined'), stat(community?.countries, 'Countries'),
-      stat(community?.institutions, 'Institutions'), stat(ready ? register.records.length : null, 'Reviews recorded')),
-    community ? el('p', {className: 'small'}, 'Countries and institutions reflect known affiliations as of ' + community.asOf + '.') : null,
+      stat(outFile?.people, 'Reviewers who have joined'), stat(lowerBound(community?.countries), 'Countries'),
+      stat(lowerBound(community?.institutions), 'Institutions'), stat(ready ? register.records.length : null, 'Reviews recorded')),
+    community ? el('p', {className: 'small'}, 'Country and institution counts include only supported affiliations as of ' + community.asOf + '.') : null,
     el('p', {className: 'reviewer-disclaimer', textContent: 'Taking part in the Atlas does not imply endorsement of the proof or its conclusions. Each reviewer is responsible only for the units they examined. Affiliations are given for identification and do not imply endorsement by the institution.'}),
     !loaded ? el('p', {}, 'Loading reviews…') : !directory || !outFile || !ready
       ? el('p', {className: 'note'}, 'Some reviewer data could not be loaded. Reload to try again.') : null,
     el('h3', {}, 'Reviews returned'),
     ready ? (rows.length ? reviewerTable(rows, true) : el('p', {}, 'No reviews recorded yet.')) :
       loaded ? el('p', {}, 'The review register is unavailable.') : null,
-    directory?.agreed.length ? el('section', {}, el('h3', {}, 'Reviews in progress, listed with permission'),
-      reviewerTable(directory.agreed, false)) : null,
+    agreed?.length ? el('section', {}, el('h3', {}, 'Reviews in progress, listed with permission'),
+      reviewerTable(agreed, false)) : null,
     el('section', {className: 'reviewer-join'},
       el('h3', {}, 'Join the review. You can check one part of the proof; no Lean knowledge is needed.'),
       el('p', {}, CREDIT), el('a', {className: 'button', href: '#volunteer', textContent: 'Volunteer as a reviewer'})));

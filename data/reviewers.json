@@ -7,7 +7,8 @@
     },
     {
       "name": "Saurav Bellam",
-      "affiliation": "University of Texas at Austin"
+      "affiliation": "University of Texas at Austin",
+      "country": "USA"
     },
     {
       "name": "Mohan Bhupal",
@@ -46,7 +47,8 @@
     },
     {
       "name": "Daidipya Mathur",
-      "affiliation": "IIT Roorkee"
+      "affiliation": "IIT Roorkee",
+      "country": "India"
     },
     {
       "name": "Ben Niu",
@@ -57,7 +59,7 @@
   "agreed": [],
   "community": {
     "asOf": "2026-12-26",
-    "countries": 43,
-    "institutions": 98
+    "countries": 42,
+    "institutions": 97
   }
 }

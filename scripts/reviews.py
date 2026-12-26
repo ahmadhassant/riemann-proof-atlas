@@ -318,7 +318,6 @@ def collect(root=ROOT, fetch=None, out=None):
     accepted, rejected = register.validate([r for r in records if r.get('id') not in problems])
     problems.update(rejected)
     report = dict(revision=REVISION, requiredApprovals=REQUIRED_APPROVALS, identitiesVerified=bool(fetch),
-                  reviewerKeys={r["id"]: reviewer_key(r) for r in accepted},
                   records=accepted, rejected=problems, coverage=register.coverage(accepted))
     (out or root / 'dist' / 'reviews.json').write_text(json.dumps(report, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     for key, errors in problems.items():

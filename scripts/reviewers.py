@@ -1,6 +1,7 @@
 """Validate the public directory against accepted issues. No access to private profiles."""
 from datetime import date
 import json
+import sys
 from pathlib import Path
 
 from reviews import reviewer_key
@@ -33,6 +34,8 @@ def validate(data, records):
     signatures = {}
     for record in records:
         signed = record.get('onBehalfOf') or record.get('signature') or ''
+        if '@' in signed or len(signed.splitlines()) > 1:
+            raise ValueError('Email addresses or multiline text in a public signature.')
         name, _, affiliation = signed.partition(',')
         signatures.setdefault(reviewer_key(record), set()).add((name.strip(), affiliation.strip()))
     missing = set(signatures)
@@ -59,10 +62,14 @@ def validate(data, records):
                 if len(matches) != 1 or matches[0] not in missing:
                     raise ValueError('Each reviewed entry must match one public signature and affiliation.')
                 missing.remove(matches[0])
-    if missing:
-        raise ValueError('Recorded reviewer missing from reviewed. Update data/reviewers.json.')
+    for key in sorted(missing):
+        issue = next(r['id'] for r in records if reviewer_key(r) == key)
+        print(f'Warning: {issue} reviewer missing from data/reviewers.json. '
+              'Using public record only, with no country.', file=sys.stderr)
     return data
 
 
 def load(records):
-    return validate(json.loads(DATA.read_text(encoding='utf-8')), records)
+    data = validate(json.loads(DATA.read_text(encoding='utf-8')), records)
+    # Ship the identity lookup with the directory only. The register remains unchanged.
+    return dict(data, reviewerKeys={r['id']: reviewer_key(r) for r in records})

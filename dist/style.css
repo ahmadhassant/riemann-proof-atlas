@@ -80,7 +80,7 @@ header>a{display:flex;align-items:center}.mark{flex:none}
   .reviewers-page header{flex-wrap:wrap;gap:10px;font-size:.92rem}
   .reviewer-stats{grid-template-columns:repeat(2,1fr)}
   .reviewer-stats div{padding:12px 14px;box-shadow:inset 1px 1px #ffffff30}
-  .reviewer-stats strong{font-size:2rem}
+  .reviewer-stats strong{font-size:clamp(1.2rem,5.8vw,2rem)}
   .reviewer-table,.reviewer-table tbody,.reviewer-table tr{display:block}
   .reviewer-table thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
   .reviewer-table tr{padding:14px 0;border-top:1px solid #bdc9bc}

@@ -18,11 +18,11 @@ import assemble_site
 class Directory(unittest.TestCase):
     def setUp(self):
         self.records = reviews.read_records(ROOT / 'reviews')
-        self.data = reviewers.load(self.records)
+        self.data = json.loads(reviewers.DATA.read_text(encoding='utf-8'))
 
     def test_public_data(self):
         self.assertNotIn('@', reviewers.DATA.read_text(encoding='utf-8'))
-        self.assertEqual(len(self.data['reviewed']), len({reviews.reviewer_key(r) for r in self.records}))
+        reviewers.validate(self.data, self.records)
 
     def test_validation(self):
         person = dict(name='Example Person', affiliation='Example University', area='Analysis',
@@ -53,34 +53,67 @@ class Directory(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reviewers.validate(data, self.records)
 
-    def test_missing_reviewer_stops_build(self):
+    def test_reject_email_in_fallback(self):
+        bad = dict(self.records[0], onBehalfOf='New Reviewer, user@example.org')
+        with self.assertRaisesRegex(ValueError, 'Email'):
+            reviewers.validate(self.data, self.records + [bad])
+
+    @unittest.skipUnless(shutil.which('node'), 'Node is required to run the frontend test')
+    def test_unknown_reviewer_builds_and_appears(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / 'incomplete.json'
-            self.data['reviewed'].pop()
-            path.write_text(json.dumps(self.data), encoding='utf-8')
-            with patch.object(reviewers, 'DATA', path), self.assertRaisesRegex(ValueError, 'missing'):
-                assemble_site.assemble('example/atlas', Path(folder) / 'site', None)
+            root = Path(folder)
+            out = root / 'site'
+            shutil.copytree(ROOT / 'reviews', root / 'reviews')
+            new = dict(self.records[0], id='issue-999999', issue=999999, target='New.Main',
+                       reviewer='new-reviewer', kind='gap', resolves=None, onBehalfOf=None,
+                       signature='New Reviewer, Faculty of Science, Example University')
+            (root / 'reviews/issue-999999.json').write_text(json.dumps(new), encoding='utf-8')
+            collect = reviews.collect
+            warnings = StringIO()
+            with patch.object(reviews, 'load_atlas', return_value=reviews.load_atlas()), \
+                    patch.object(reviews, 'collect', side_effect=lambda **kw: collect(root=root, **kw)), \
+                    redirect_stderr(warnings):
+                assemble_site.assemble('example/atlas', out, None)
+            self.assertIn('Warning: issue-999999', warnings.getvalue())
+            app = (out / 'app.js').read_text(encoding='utf-8')
+            functions = app[app.index('function signedReviewer'):app.index('function reviewerTable')]
+            script = functions + """
+const assert = require('node:assert/strict');
+const register = require('./reviews.json'), directory = require('./reviewers.json');
+assert.ok(!('reviewerKeys' in register));
+for (const data of [directory, null]) {
+  const rows = reviewerRows(register.records, data?.reviewerKeys, data);
+  const row = rows.find(r => r.name === 'New Reviewer');
+  assert.equal(row.affiliation, 'Faculty of Science, Example University');
+  assert.equal(row.country, undefined);
+  assert.equal(row.issues[0].kind, 'gap');
+}
+"""
+            subprocess.run(['node'], cwd=out, input=script.encode(), check=True)
 
     @unittest.skipUnless(shutil.which('node'), 'Node is required to run the frontend test')
     def test_one_row_per_person_gaps_and_consent(self):
         app = (ROOT / 'dist/app.js').read_text(encoding='utf-8')
-        functions = app[app.index('function reviewerRows'):app.index('function renderVolunteer')]
+        functions = app[app.index('function signedReviewer'):app.index('function renderVolunteer')]
         records = [dict(id=f'issue-{i}', issue=i, onBehalfOf=name + ', University', reviewer='filer',
                         target='New.Main', kind=kind)
                    for i, (name, kind) in enumerate([('A. Doe', 'approve'), ('A Doe', 'gap'),
                                                       ('B Roe', 'resolution')], 1)]
-        register = dict(records=records, reviewerKeys={r['id']: reviews.reviewer_key(r) for r in records})
+        register = dict(records=records)
         script = 'const register = ' + json.dumps(register) + ';\n' + functions + """
 const assert = require('node:assert/strict');
 const loaded = true, CREDIT = '', repo = 'example/atlas', steps = new Map(), stepTitle = t => t;
-const directory = {reviewed: [], agreed: []}, outFile = null, registerReady = () => true;
+const directory = {reviewed: [], agreed: [], reviewerKeys: {'issue-1':'signed:a doe', 'issue-2':'signed:a doe'}}, outFile = null, registerReady = () => true;
 const el = (tag, props, ...children) => ({tag, ...props, children:children.filter(Boolean)});
 let tree;
 const show = (...nodes) => { tree = JSON.stringify(nodes); };
 renderReviewers();
 assert.equal((tree.match(/"scope":"row"/g)||[]).length, 2);
 assert.match(tree, /Reported gap #2/);
+assert.match(tree, /University/);
 assert.match(tree, /Approval #1/);
 assert.match(tree, /issues\\/2/);
 assert.match(tree, /#unit\\/New.Main/);

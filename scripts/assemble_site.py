@@ -59,8 +59,8 @@ def assemble(repo, out, fetch):
     (out / 'config.js').write_text('const atlasConfig = ' + json.dumps({'repo': repo}) + ';\n', encoding='utf-8')
     version_assets(out)
     register = reviews.collect(fetch=fetch, out=out / 'reviews.json')
-    reviewers.load(register['records'])
-    shutil.copy(reviewers.DATA, out / 'reviewers.json')
+    directory = reviewers.load(register['records'])
+    (out / 'reviewers.json').write_text(json.dumps(directory, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     source = os.environ.get('ATLAS_PROOF_SOURCE')
     if source:
         try:
