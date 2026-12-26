@@ -16,9 +16,11 @@ server = dist / 'server'
 server.mkdir(exist_ok=True)
 sys.path.insert(0, str(root / 'scripts'))
 import reviews  # noqa: E402
+import reviewers  # noqa: E402
 repo = sys.argv[sys.argv.index('--repo') + 1] if '--repo' in sys.argv else None
 register = reviews.collect(out=server / 'reviews.json')
-assets = {}
+directory = reviewers.load(register['records'])
+assets = {'/reviewers.json': dict(body=json.dumps(directory), type='application/json; charset=utf-8')}
 for name, mime in [('index.html','text/html'),('style.css','text/css'),('app.js','text/javascript'),('catch.js','text/javascript'),('map.js','text/javascript'),('rh-game.html','text/html'),('proof.js','text/javascript'),
                    ('units.json','application/json'),('statement.json','application/json')]:
     assets['/' if name == 'index.html' else '/' + name] = dict(body=(dist/name).read_text(encoding='utf-8'), type=mime+'; charset=utf-8')

@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 import reviews  # noqa: E402
 import certificate  # noqa: E402
 import out_for_review  # noqa: E402
+import reviewers  # noqa: E402
 
 FILES = ['index.html', 'style.css', 'app.js', 'catch.js', 'map.js', 'rh-game.html', 'proof.js', 'units.json', 'lean-evidence.json', 'statement.json']
 
@@ -57,7 +58,9 @@ def assemble(repo, out, fetch):
     shutil.copytree(ROOT / 'docs', out / 'docs', dirs_exist_ok=True)
     (out / 'config.js').write_text('const atlasConfig = ' + json.dumps({'repo': repo}) + ';\n', encoding='utf-8')
     version_assets(out)
-    reviews.collect(fetch=fetch, out=out / 'reviews.json')
+    register = reviews.collect(fetch=fetch, out=out / 'reviews.json')
+    reviewers.load(register['records'])
+    shutil.copy(reviewers.DATA, out / 'reviewers.json')
     source = os.environ.get('ATLAS_PROOF_SOURCE')
     if source:
         try:

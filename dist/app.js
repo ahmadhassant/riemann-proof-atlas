@@ -11,7 +11,7 @@ let units = new Map(), unitList = [], summary = {}, register = {records: [], req
 let leanEvidence, buildReport, statement, certificate;
 // Units out with reviewers (scripts/out_for_review.py): a date, how many people have joined, and
 // how many reviewed or agreed to review each unit, those already in the register included. Null when it could not be loaded.
-let outFile = null;
+let outFile = null, directory = null;
 // Set once the downloads have settled; `failed` names the files that could not be loaded.
 let loaded = false;
 const failed = new Set();
@@ -42,6 +42,7 @@ const route = () => {
   if (hash === 'library' || hash.startsWith('library/')) return {kind: 'library', id: hash.slice(8)};
   if (hash === 'about') return {kind: 'about'};
   if (hash === 'statement') return {kind: 'statement'};
+  if (hash === 'reviewers') return {kind: hash};
   if (hash === 'volunteer') return {kind: 'volunteer'};
   if (hash === 'catch' || hash === 'map') return {kind: hash};
   return {kind: 'step', id: steps.has(hash) ? hash : 'rh'};
@@ -211,7 +212,7 @@ function progressBars() {
     el('div', {className: `progress ${kind}`}, el('span', {style: `width:${(100 * n / targets.length).toFixed(2)}%${n ? ';min-width:3px' : ''}`})));
   const met = targets.filter(id => unitState(id)?.key === 'covered').length;
   const people = outFile?.people;
-  const rows = [people ? el('p', {}, el('strong', {textContent: `${plural(people, 'reviewer')} ${people === 1 ? 'has' : 'have'} joined so far`}),
+  const rows = [people ? el('p', {}, el('a', {href: '#reviewers', className: 'volunteer-link', textContent: `${plural(people, 'reviewer')} ${people === 1 ? 'has' : 'have'} joined so far`}),
     ', each with a review returned or agreed.') : '', bar('Review threshold met', met, 'met')];
   if (outFile) {
     const asOf = new Date(outFile.asOf + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
@@ -464,6 +465,69 @@ function renderStatement() {
     el('p', {className: 'small', textContent: 'Reviews of this unit are published as signed notes, so the form asks for your name and affiliation.'}),
     reviewButton('statement'));
 }
+// Group the live issues using reviews.py's reviewer_key, including resolved gaps.
+function reviewerRows(records, keys, directory) {
+  const groups = new Map();
+  for (const record of records) {
+    const key = keys?.[record.id] || record.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(record);
+  }
+  return Array.from(groups.values(), issues => {
+    const names = issues.map(r => (r.onBehalfOf || r.signature || '').split(',')[0].trim());
+    const person = directory?.reviewed.find(p => names.includes(p.name));
+    return {...(person || {name: names.find(Boolean) || issues[0].reviewer}),
+      issues: issues.sort((a, b) => a.issue - b.issue)};
+  });
+}
+
+function reviewerTable(people, returned) {
+  const headings = ['Name', 'Affiliation', 'Country', ...(returned ? ['Units reviewed', 'Links'] : ['Area'])];
+  const family = p => p.name.split(/\s+/).pop();
+  const sorted = [...people].sort((a, b) => family(a).localeCompare(family(b), 'en') || a.name.localeCompare(b.name, 'en'));
+  const verdict = {approve: 'Approval', gap: 'Reported gap', resolution: 'Resolution', map: 'Map approval', audit: 'Final audit'};
+  const links = issues => el('ul', {className: 'issue-list'}, ...issues.map(r => {
+    const target = r.target;
+    const href = target === 'statement' || steps.has(target) ? '#' + target : '#unit/' + encodeURIComponent(target);
+    const label = target === 'statement' ? 'Statement' : stepTitle(target);
+    const title = (verdict[r.kind] || r.kind) + ' #' + r.issue;
+    return el('li', {}, el('a', {href, textContent: label}),
+      repo ? el('a', {href: `https://github.com/${repo}/issues/${r.issue}`, textContent: title}) : title);
+  }));
+  return el('table', {className: 'reviewer-table', ariaLabel: returned ? 'Reviews returned' : 'Reviews in progress, listed with permission'},
+    el('thead', {}, el('tr', {}, ...headings.map(textContent => el('th', {scope: 'col', textContent})))),
+    el('tbody', {}, ...sorted.map(p => el('tr', {},
+      el('th', {scope: 'row', textContent: p.name}),
+      el('td', {}, p.affiliation || '—'), el('td', {}, p.country || '—'),
+      ...(returned ? [el('td', {className: 'units-count'}, new Set(p.issues.map(r => r.target)).size),
+        el('td', {}, links(p.issues))] : [el('td', {}, p.area)])))));
+}
+
+function renderReviewers() {
+  const community = directory?.community;
+  const ready = registerReady();
+  const stat = (value, label) => el('div', {}, el('strong', {}, value ?? '—'), label);
+  const rows = ready ? reviewerRows(register.records, register.reviewerKeys, directory) : [];
+  show(
+    el('h2', {textContent: 'Reviewers'}),
+    el('p', {className: 'audit-line', textContent: "Lean kernel-checked. The Atlas's structured human audit is pending."}),
+    el('div', {className: 'reviewer-stats'},
+      stat(outFile?.people, 'Reviewers who have joined'), stat(community?.countries, 'Countries'),
+      stat(community?.institutions, 'Institutions'), stat(ready ? register.records.length : null, 'Reviews recorded')),
+    community ? el('p', {className: 'small'}, 'Countries and institutions reflect known affiliations as of ' + community.asOf + '.') : null,
+    el('p', {className: 'reviewer-disclaimer', textContent: 'Taking part in the Atlas does not imply endorsement of the proof or its conclusions. Each reviewer is responsible only for the units they examined. Affiliations are given for identification and do not imply endorsement by the institution.'}),
+    !loaded ? el('p', {}, 'Loading reviews…') : !directory || !outFile || !ready
+      ? el('p', {className: 'note'}, 'Some reviewer data could not be loaded. Reload to try again.') : null,
+    el('h3', {}, 'Reviews returned'),
+    ready ? (rows.length ? reviewerTable(rows, true) : el('p', {}, 'No reviews recorded yet.')) :
+      loaded ? el('p', {}, 'The review register is unavailable.') : null,
+    directory?.agreed.length ? el('section', {}, el('h3', {}, 'Reviews in progress, listed with permission'),
+      reviewerTable(directory.agreed, false)) : null,
+    el('section', {className: 'reviewer-join'},
+      el('h3', {}, 'Join the review. You can check one part of the proof; no Lean knowledge is needed.'),
+      el('p', {}, CREDIT), el('a', {className: 'button', href: '#volunteer', textContent: 'Volunteer as a reviewer'})));
+}
+
 function renderVolunteer() {
   show(
     el('p', {className: 'small', textContent: 'VOLUNTEER'}),
@@ -473,7 +537,7 @@ function renderVolunteer() {
       el('li', {}, el('strong', {textContent: 'No Lean or Mathlib knowledge is needed.'}), ' For a unit you review, we provide a plain-mathematics note, written like a short paper, that states what the unit proves and how, and ends with the questions a reviewer answers. You check the mathematics.'),
       el('li', {}, el('strong', {textContent: 'Submit on GitHub or by email.'}), ' Use the Write a review button on a unit’s page, or email a signed review to ', el('a', {href: `mailto:${CONTACT}`, textContent: CONTACT}), ' and a maintainer files it on your behalf, under your name.'),
       el('li', {}, el('strong', {textContent: 'If reviewers disagree.'}), ' A reported gap keeps the unit open until a resolution is recorded. Each substantive gap needs a documented answer and a second review by a relevant specialist. If two specialists disagree, the unit goes to a third specialist, who breaks the tie, and any remaining dissent stays on record. The register does not check these steps itself; a maintainer applies them.'),
-      el('li', {}, el('strong', {textContent: 'Credit.'}), ' ' + CREDIT),
+      el('li', {}, el('strong', {textContent: 'Credit.'}), ' ' + CREDIT, ' ', el('a', {href: '#reviewers', textContent: 'Meet the reviewers'})),
       el('li', {}, el('strong', {textContent: 'Choose a unit.'}), ' The filter beside the proof tree lists units that need a first or a second reviewer, and units that already have a note. Or tell us your area and we will suggest a unit and send its note.')),
     el('p', {}, el('a', {className: 'button', href: volunteerMail(), textContent: 'Volunteer by email'}), ' ',
       el('a', {className: 'button secondary', href: 'docs/reviewer-guide.pdf', target: '_blank', rel: 'noopener', textContent: 'Reviewer guide (PDF)'})),
@@ -503,8 +567,13 @@ function render() {
   try { tree(); } catch (e) { console.error(e); }
   try { dashboard(); } catch (e) { console.error(e); }
   const r = route();
-  // The game and the map use the full width, without the proof tree beside them.
-  const wide = r.kind === 'catch' || r.kind === 'map';
+  const reviewing = r.kind === 'reviewers';
+  document.title = reviewing ? 'Reviewers · Riemann Proof Atlas' : 'Riemann Proof Atlas';
+  document.body.classList.toggle('reviewers-page', reviewing);
+  const reviewersLink = document.querySelector('header a[href="#reviewers"]');
+  if (reviewing) reviewersLink.setAttribute('aria-current', 'page');
+  else reviewersLink.removeAttribute('aria-current');
+  const wide = reviewing || r.kind === 'catch' || r.kind === 'map';
   document.querySelector('aside').hidden = wide;
   document.querySelector('main').style.display = wide ? 'block' : '';
   try {
@@ -512,6 +581,7 @@ function render() {
     else if (r.kind === 'library') renderLibrary(r.id);
     else if (r.kind === 'about') renderAbout();
     else if (r.kind === 'statement') renderStatement();
+    else if (reviewing) renderReviewers();
     else if (r.kind === 'volunteer') renderVolunteer();
     else if (r.kind === 'catch') show(catchGame.node());
     else if (r.kind === 'map') show(proofMap.node());
@@ -526,7 +596,8 @@ function render() {
 function focusContent() {
   const heading = view.querySelector('h2');
   if (heading) { heading.tabIndex = -1; heading.focus({preventScroll: true}); }
-  view.scrollIntoView?.({behavior: 'smooth', block: 'start'});
+  if (route().kind === 'reviewers') window.scrollTo(0, 0);
+  else view.scrollIntoView?.({behavior: 'smooth', block: 'start'});
 }
 
 const load = path => fetch(path, {cache: 'no-cache'}).then(r => r.ok ? r.json() : Promise.reject(new Error(path)));
@@ -534,10 +605,10 @@ search.addEventListener('input', tree);
 filter?.addEventListener('change', tree);
 window.addEventListener('hashchange', () => { render(); focusContent(); });
 render();
-const sources = ['units.json', 'reviews.json', 'lean-evidence.json', 'build-report.json', 'statement.json', 'certificate.json', 'out-for-review.json'];
-Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json'), load('statement.json'), load('certificate.json'), load('out-for-review.json')]).then(results => {
+const sources = ['units.json', 'reviews.json', 'lean-evidence.json', 'build-report.json', 'statement.json', 'certificate.json', 'out-for-review.json', 'reviewers.json'];
+Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidence.json'), load('build-report.json'), load('statement.json'), load('certificate.json'), load('out-for-review.json'), load('reviewers.json')]).then(results => {
   results.forEach((x, i) => { if (x.status !== 'fulfilled') failed.add(sources[i]); });
-  const [u, rv, ev, br, sj, ce, or] = results;
+  const [u, rv, ev, br, sj, ce, or, dr] = results;
   if (u.status === 'fulfilled' && Array.isArray(u.value?.units)) {
     summary = u.value.summary || {}; stepMeta = u.value.steps || {}; unitList = u.value.units; units = new Map(unitList.map(x => [x.id, x]));
   } else failed.add('units.json');
@@ -548,6 +619,7 @@ Promise.allSettled([load('units.json'), load('reviews.json'), load('lean-evidenc
   if (sj.status === 'fulfilled') statement = sj.value;
   if (ce.status === 'fulfilled') certificate = ce.value;
   if (or.status === 'fulfilled' && or.value?.asOf && or.value.reviewers) outFile = or.value;
+  if (dr.status === 'fulfilled' && Array.isArray(dr.value?.reviewed) && Array.isArray(dr.value.agreed) && dr.value.community) directory = dr.value;
   loaded = true;
   render();
   if (location.hash) focusContent();

@@ -69,6 +69,18 @@ See [`data/build-report.json`](data/build-report.json).
 joined as reviewers and, for each unit, how many have reviewed it or agreed to. It holds no names. A maintainer refreshes it from private records with
 `scripts/out_for_review.py`. A unit that is out for review has not been checked yet.
 
+## Reviewers
+
+The [reviewers page](https://ahmadhassant.github.io/riemann-proof-atlas/#reviewers) groups
+the current issue register by the same identity as the coverage calculation. When recording
+a new reviewer, add their signed name and affiliation to `reviewed` in `data/reviewers.json`.
+Omit country if unclear. The build rejects unmatched or missing entries. Remove their entry
+from `agreed` when the first review is recorded. Only list volunteers there with explicit
+permission to publish name, affiliation, country and area, recording consentDate as YYYY-MM-DD.
+Keep correspondence and working files outside the repository. Refresh community.asOf and
+the two aggregate counts alongside the joined count. Count distinct known affiliations
+across participants, merging aliases and excluding independent researchers from institutions.
+
 ## How the review is organised
 
 - **Proof steps.** There are 16 steps, from `riemannHypothesis` down to Theorems A, B and C. Each has a

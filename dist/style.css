@@ -48,3 +48,47 @@ header>a{display:flex;align-items:center}.mark{flex:none}
 .intro.with-ask{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px clamp(32px,4vw,80px);align-items:center}
 .with-ask .ask{grid-column:2;grid-row:1}.with-ask .lead{grid-column:1;grid-row:1}
 @media(max-width:900px){.intro.with-ask{grid-template-columns:minmax(0,1fr)}.with-ask .ask,.with-ask .lead{grid-column:1;grid-row:auto}.ask svg{width:230px;height:auto}}
+
+/* The directory has its own introduction and uses the full reading width. */
+.reviewers-page .intro.with-ask,.reviewers-page .establish{display:none}
+.reviewers-page header a[href="#reviewers"]{border-bottom:2px solid #17634b}
+.reviewers-page header span a{display:inline-block}
+.reviewers-page main{max-width:1450px}
+.reviewers-page article{padding-top:22px}
+.reviewers-page h2{margin-bottom:4px}
+.reviewers-page h3{font:normal 1.75rem/1.2 Georgia,serif;margin-bottom:16px}
+.reviewers-page a:focus-visible{outline:3px solid #17634b;outline-offset:3px}
+.audit-line{margin:0 0 22px;color:#405b50}
+.reviewer-stats{display:grid;grid-template-columns:repeat(4,1fr);border-radius:8px;overflow:hidden;background:#183a30;color:#fffdf6}
+.reviewer-stats div{padding:18px 22px;font-size:.9rem;box-shadow:inset 1px 0 #ffffff30}
+.reviewer-stats strong{display:block;color:#c1dfae;font:normal 2.65rem/1.15 Georgia,serif}
+.reviewer-disclaimer{max-width:100ch;border-left:3px solid #bacdb1;padding-left:16px;font-size:.95rem}
+.reviewer-table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:left;font-size:.93rem;overflow-wrap:anywhere}
+.reviewer-table th,.reviewer-table td{padding:15px 12px;vertical-align:top;border-bottom:1px solid #d5d8cb}
+.reviewer-table thead{color:#183a30;background:#e9eee5;font-size:.84rem}
+.reviewer-table th:first-child{width:19%}
+.reviewer-table th:nth-child(2){width:26%}
+.reviewer-table th:nth-child(3){width:12%}
+.reviewer-table th:nth-child(4):not(:last-child){width:10%;text-align:center}
+.units-count{text-align:center;font-variant-numeric:tabular-nums}
+.issue-list{list-style:none;margin:0;padding:0}
+.issue-list li+li{margin-top:10px}
+.issue-list a{display:block;width:fit-content;text-underline-offset:3px}
+.issue-list a+a{font-size:.87rem;font-weight:650;margin-top:3px}
+.reviewer-join{margin-top:32px;max-width:74ch}
+@media(max-width:920px){
+  .reviewers-page header{flex-wrap:wrap;gap:10px;font-size:.92rem}
+  .reviewer-stats{grid-template-columns:repeat(2,1fr)}
+  .reviewer-stats div{padding:12px 14px;box-shadow:inset 1px 1px #ffffff30}
+  .reviewer-stats strong{font-size:2rem}
+  .reviewer-table,.reviewer-table tbody,.reviewer-table tr{display:block}
+  .reviewer-table thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  .reviewer-table tr{padding:14px 0;border-top:1px solid #bdc9bc}
+  .reviewer-table tr th:first-child,.reviewer-table td{display:block;width:100%;border:0;padding:2px 0;text-align:left}
+  .reviewer-table tbody th{font-size:1.1rem}
+  .reviewer-table td:nth-child(3)::before{content:"Country · "}
+  .reviewer-table .units-count::before{content:"Units reviewed · "}
+  .reviewer-table td:nth-child(4):last-child::before{content:"Area · "}
+  .issue-list{margin-top:6px}
+  .issue-list a{padding-block:3px}
+}

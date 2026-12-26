@@ -1,0 +1,63 @@
+{
+  "reviewed": [
+    {
+      "name": "Emad A. Az-Zo'bi",
+      "affiliation": "Professor of Mathematics, Dept. of Mathematics and Statistics, Mutah University",
+      "country": "Jordan"
+    },
+    {
+      "name": "Saurav Bellam",
+      "affiliation": "University of Texas at Austin"
+    },
+    {
+      "name": "Mohan Bhupal",
+      "affiliation": "Mathematics Department, Middle East Technical University, Ankara",
+      "country": "Turkey"
+    },
+    {
+      "name": "David Carfì",
+      "affiliation": "University of Messina, Italy; University of California, Riverside",
+      "country": "Italy"
+    },
+    {
+      "name": "Fausto Galetto",
+      "affiliation": "Independent Researcher, Former Professor at Politecnico of Turin, Italy",
+      "country": "Italy"
+    },
+    {
+      "name": "Pentti Haukkanen",
+      "affiliation": "Faculty of Information Technology and Communication Sciences, Tampere University",
+      "country": "Finland"
+    },
+    {
+      "name": "Joaquim Reizi Higuchi",
+      "affiliation": "The Open University of Japan",
+      "country": "Japan"
+    },
+    {
+      "name": "Abby Lane",
+      "affiliation": "Independent Researcher, Ash & Lane LLC, Tucson, AZ",
+      "country": "USA"
+    },
+    {
+      "name": "Mohammad F. Marashdeh",
+      "affiliation": "Department of Mathematics and Statistics, Mutah University, Al-Karak",
+      "country": "Jordan"
+    },
+    {
+      "name": "Daidipya Mathur",
+      "affiliation": "IIT Roorkee"
+    },
+    {
+      "name": "Ben Niu",
+      "affiliation": "Harbin Institute of Technology, Weihai",
+      "country": "China"
+    }
+  ],
+  "agreed": [],
+  "community": {
+    "asOf": "2026-12-26",
+    "countries": 43,
+    "institutions": 98
+  }
+}
