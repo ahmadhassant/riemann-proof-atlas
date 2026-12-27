@@ -1,6 +1,11 @@
 {
   "reviewed": [
     {
+      "name": "Jehad Al Jaraden",
+      "affiliation": "Department of Mathematics, College of Sciences, Al-Hussein Bin Talal University, Ma'an, Jordan",
+      "country": "Jordan"
+    },
+    {
       "name": "Emad A. Az-Zo'bi",
       "affiliation": "Professor of Mathematics, Dept. of Mathematics and Statistics, Mutah University",
       "country": "Jordan"
@@ -21,6 +26,11 @@
       "country": "Italy"
     },
     {
+      "name": "Juan Ferrera",
+      "affiliation": "Emeritus Professor, Universidad Complutense de Madrid (UCM)",
+      "country": "Spain"
+    },
+    {
       "name": "Fausto Galetto",
       "affiliation": "Independent Researcher, Former Professor at Politecnico of Turin, Italy",
       "country": "Italy"
@@ -39,6 +49,11 @@
       "name": "Abby Lane",
       "affiliation": "Independent Researcher, Ash & Lane LLC, Tucson, AZ",
       "country": "USA"
+    },
+    {
+      "name": "Weida Liu",
+      "affiliation": "Independent Researcher (Guangzhou, China)",
+      "country": "China"
     },
     {
       "name": "Mohammad F. Marashdeh",
