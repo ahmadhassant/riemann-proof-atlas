@@ -1,6 +1,6 @@
 {
  "asOf": "2026-12-27",
- "people": 126,
+ "people": 151,
  "reviewers": {
   "Lib.Adelic.Hecke.Basic": 2,
   "Lib.Adelic.QuotientMeasure.Basic": 2,
@@ -71,6 +71,7 @@
   "Lib.General.Measure.IntegralOperators": 2,
   "Lib.General.Measure.QuadricDisintegration": 2,
   "Lib.General.NumberTheory.CMFields": 2,
+  "Lib.General.NumberTheory.FrobeniusOrbits": 1,
   "Lib.General.NumberTheory.ImaginaryQuadraticField": 2,
   "Lib.General.NumberTheory.LargeResidueField": 2,
   "Lib.General.NumberTheory.SUnitsAndClassNumber": 2,
@@ -80,8 +81,10 @@
   "Lib.Shimura.ComplexTheta.AppellHumbertData": 2,
   "Lib.Weil.Construction.HeisenbergModel": 2,
   "Lib.Weil.Fock.WeightedNorms": 2,
+  "Lib.Weil.TameGaussSum": 1,
   "New.Determinant.AuxiliaryForms.GridPaths": 2,
   "New.Main": 3,
+  "New.Reduction.Data.FieldsAndPlaces": 1,
   "New.Reduction.MainInequality": 2,
   "New.Reduction.OneSidedBound": 2,
   "New.Reduction.PrimeSums": 2,
