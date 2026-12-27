@@ -75,16 +75,16 @@ class Directory(unittest.TestCase):
                 (Path(tmp) / 'reviewers-page-working.csv').write_text(csv, encoding='utf-8')
             return out_for_review.refresh_directory(data, records, person.parent)
 
-    def test_update_adds_reviewers_and_only_agreed_orcids(self):
+    def test_update_adds_reviewers_and_orcids_they_sent(self):
         orcid = '- **ORCID:** 0000-0002-1825-0097 (from their signature)\n'
-        yes = '- **ORCID on Reviewers page:** yes (2026-12-28, by email)\n'
+        hide = '- **ORCID on Reviewers page:** no (asked 2026-12-28)\n'
         record = dict(id='issue-1', issue=1, reviewer='filer', signature=None,
                       onBehalfOf='Ann Doe, Example University, France')
         listed = {'name': 'Ann Doe', 'affiliation': 'Example University', 'country': 'France'}
-        data, _ = self.refresh(orcid + yes, [record])
+        data, _ = self.refresh(orcid + hide.replace('no (', 'not yet ('), [record])
+        self.assertEqual(data, self.refresh(orcid, [record])[0])
         self.assertEqual(data['reviewed'], [dict(listed, orcid='0000-0002-1825-0097')])
-        for profile in (orcid, orcid + yes.replace('yes', 'not yet'), orcid + yes.replace('yes', 'no'), yes,
-                        orcid.replace('0097', '0098') + yes):
+        for profile in (orcid + hide, '- **ORCID:** not given\n', orcid.replace('0097', '0098')):
             # Also takes off a link that is already shown.
             again, notes = self.refresh(profile, [record], data)
             self.assertEqual(again['reviewed'], [listed])

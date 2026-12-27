@@ -48,12 +48,14 @@
     {
       "name": "Abby Lane",
       "affiliation": "Independent Researcher, Ash & Lane LLC, Tucson, AZ",
-      "country": "USA"
+      "country": "USA",
+      "orcid": "0009-0002-6758-2263"
     },
     {
       "name": "Weida Liu",
       "affiliation": "Independent Researcher (Guangzhou, China)",
-      "country": "China"
+      "country": "China",
+      "orcid": "0009-0004-3702-0993"
     },
     {
       "name": "Mohammad F. Marashdeh",

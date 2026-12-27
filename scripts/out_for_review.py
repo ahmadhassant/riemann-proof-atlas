@@ -17,12 +17,13 @@ the reviews already in the register, so a review that is filed leaves the count 
 
 The same run updates data/reviewers.json: it adds people whose review is in the public register, with
 the country from their signature or from the maintainer's private reviewers-page-working.csv, and it
-links an ORCID iD only while profile.md holds both of these lines:
+links the ORCID iD on this line of profile.md, which holds only an iD the reviewer sent us:
 
   - **ORCID:** 0000-0002-1825-0097
-  - **ORCID on Reviewers page:** yes (date and where they agreed)
 
-Without that "yes" the iD stays private, and a link already on the page is taken off.
+If a reviewer asks us not to show it, add this line. The next update takes the link off:
+
+  - **ORCID on Reviewers page:** no
 """
 from datetime import date
 from pathlib import Path
@@ -182,21 +183,20 @@ def checked_countries(folder):
                 for row in csv.DictReader(f) if row['country counted'] == 'yes'}
 
 
-def agreed_orcid(text):
+def orcid_to_show(text):
     """(ORCID iD to show or None, what the maintainer should know or None) from one profile.md."""
     orcid = re.search(r'^\W*ORCID:\W*([0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X])\b', text, re.M | re.I)
-    agreed = re.search(r'^\W*ORCID on Reviewers page:\W*yes\b', text, re.M | re.I)
     if not orcid:
-        return None, 'agreed to an ORCID link, but the profile has no ORCID iD' if agreed else None
-    if not agreed:
-        return None, 'ORCID iD known, but no agreement to show it is recorded'
+        return None, None
+    if re.search(r'^\W*ORCID on Reviewers page:\W*no\b', text, re.M | re.I):
+        return None, 'ORCID iD hidden at their request'
     if not reviewers.valid_orcid(orcid[1].upper()):
         return None, f'ORCID iD {orcid[1]} has a typing error'
     return orcid[1].upper(), None
 
 
 def refresh_directory(data, records, folder):
-    """The Reviewers page data with new reviewers and agreed ORCID links, and notes to print.
+    """The Reviewers page data with new reviewers and ORCID links, and notes to print.
     Names and affiliations come only from the public register."""
     data, notes = deepcopy(data), []
     profiles = {p.parent.name: p.read_text(encoding='utf-8-sig') for p in sorted(Path(folder).glob('*/profile.md'))}
@@ -230,7 +230,7 @@ def refresh_directory(data, records, folder):
             person['country'] = countries[found[0]]
         if 'country' not in person:
             notes.append(f'{person["name"]}: shown without a country')
-        orcid, note = agreed_orcid(text)
+        orcid, note = orcid_to_show(text)
         if len(found) != 1:
             note = f'{len(found)} profile folders match this name, so no ORCID link can be shown'
         old = person.pop('orcid', None)

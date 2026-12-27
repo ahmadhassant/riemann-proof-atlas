@@ -75,7 +75,7 @@ The [reviewers page](https://ahmadhassant.github.io/riemann-proof-atlas/#reviewe
 the current issue register by the same identity as the coverage calculation. When recording
 a new reviewer, run `scripts/out_for_review.py` as above: it adds their signed name, affiliation
 and, where supported, country to `reviewed` in `data/reviewers.json`. It also links a reviewer's
-ORCID iD, but only while the maintainer's private record says that they agreed to the link.
+ORCID iD if they sent it to the maintainer, and removes the link if they ask.
 Omit country if unclear. An unlisted reviewer appears automatically from the public
 signature with no country and a build warning. Unsigned records show the GitHub login.
 The directory build uses the register’s reviewer_key without changing reviews.json.
