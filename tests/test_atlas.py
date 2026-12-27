@@ -759,10 +759,12 @@ class OutForReview(unittest.TestCase):
             seed = tmp / 'seed'
             for d in ('scripts', 'dist', 'reviews', 'data'):
                 (seed / d).mkdir(parents=True)
-            for f in ('scripts/out_for_review.py', 'scripts/reviews.py', 'dist/units.json'):
+            for f in ('scripts/out_for_review.py', 'scripts/reviews.py', 'scripts/reviewers.py', 'dist/units.json'):
                 shutil.copy(ROOT / f, seed / f)
             (seed / 'reviews' / 'issue-1.json').write_text(json.dumps(rec(1, 'New.Main')))
             (seed / 'data' / 'out-for-review.json').write_text('{"asOf": "2026-12-01", "people": 0, "reviewers": {}}\n')
+            (seed / 'data' / 'reviewers.json').write_text(json.dumps(dict(
+                reviewed=[], agreed=[], community=dict(asOf='2026-12-01', countries=0, institutions=0))))
             run('git', 'init', '-q', '-b', 'main', cwd=seed)
             run('git', 'add', '-A', cwd=seed)
             run('git', 'commit', '-q', '-m', 'seed', cwd=seed)

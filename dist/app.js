@@ -506,7 +506,7 @@ function reviewerTable(people, returned) {
   return el('table', {className: 'reviewer-table', ariaLabel: returned ? 'Reviews returned' : 'Reviews in progress, listed with permission'},
     el('thead', {}, el('tr', {}, ...headings.map(textContent => el('th', {scope: 'col', textContent})))),
     el('tbody', {}, ...sorted.map(p => el('tr', {},
-      el('th', {scope: 'row', textContent: p.name}),
+      el('th', {scope: 'row'}, p.name, p.orcid ? el('a', {className: 'orcid', href: 'https://orcid.org/' + p.orcid, textContent: 'ORCID ' + p.orcid}) : null),
       el('td', {}, p.affiliation || '—'), el('td', {}, p.country || '—'),
       ...(returned ? [el('td', {className: 'units-count'}, new Set(p.issues.map(r => r.target)).size),
         el('td', {}, links(p.issues))] : [el('td', {}, p.area)])))));

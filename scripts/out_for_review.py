@@ -1,7 +1,7 @@
-"""Count the review units that are out with reviewers, for the second progress bar.
+"""Count the review units that are out with reviewers, and refresh the Reviewers page.
 
   python scripts/out_for_review.py REVIEWERS_FOLDER            # show the count, change nothing
-  python scripts/out_for_review.py REVIEWERS_FOLDER --write    # also write data/out-for-review.json
+  python scripts/out_for_review.py REVIEWERS_FOLDER --write    # also write the two data files
   python scripts/out_for_review.py REVIEWERS_FOLDER --publish  # write, commit and push after a yes
 
 REVIEWERS_FOLDER is the maintainer's private folder with one <person>/profile.md per volunteer.
@@ -14,10 +14,21 @@ or declined, and rows that are stepped back, declined, optional, or not confirme
 row left out is printed with the reason. Reviews in the public register by people without a row
 are added, so the number for a unit is everyone who reviewed it or agreed to. The site subtracts
 the reviews already in the register, so a review that is filed leaves the count at once.
+
+The same run updates data/reviewers.json: it adds people whose review is in the public register, with
+the country from their signature or from the maintainer's private reviewers-page-working.csv, and it
+links an ORCID iD only while profile.md holds both of these lines:
+
+  - **ORCID:** 0000-0002-1825-0097
+  - **ORCID on Reviewers page:** yes (date and where they agreed)
+
+Without that "yes" the iD stays private, and a link already on the page is taken off.
 """
 from datetime import date
 from pathlib import Path
+from copy import deepcopy
 import argparse
+import csv
 import json
 import re
 import subprocess
@@ -26,9 +37,22 @@ import unicodedata
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
+import reviewers  # noqa: E402
 import reviews  # noqa: E402
+DIRECTORY = 'data/reviewers.json'
 OUT = ROOT / 'data' / 'out-for-review.json'
 RETRIES = 3
+# Country names as the page writes them, by the ISO code in the maintainer's CSV.
+COUNTRIES = dict(pair.split('=') for pair in (
+    'AE=United Arab Emirates|AR=Argentina|AT=Austria|AU=Australia|BD=Bangladesh|BE=Belgium|BG=Bulgaria|BN=Brunei|'
+    'BR=Brazil|CA=Canada|CH=Switzerland|CL=Chile|CM=Cameroon|CN=China|CO=Colombia|CZ=Czech Republic|DE=Germany|'
+    'DK=Denmark|DZ=Algeria|EG=Egypt|ES=Spain|ET=Ethiopia|FI=Finland|FR=France|GB=United Kingdom|GH=Ghana|GR=Greece|'
+    'HK=Hong Kong|HR=Croatia|HU=Hungary|ID=Indonesia|IE=Ireland|IL=Israel|IN=India|IQ=Iraq|IR=Iran|IT=Italy|JO=Jordan|'
+    'JP=Japan|KE=Kenya|KR=South Korea|KW=Kuwait|LB=Lebanon|LK=Sri Lanka|MA=Morocco|MN=Mongolia|MX=Mexico|MY=Malaysia|'
+    'NG=Nigeria|NL=Netherlands|NO=Norway|NP=Nepal|NZ=New Zealand|OM=Oman|PH=Philippines|PK=Pakistan|PL=Poland|'
+    'PS=Palestine|PT=Portugal|QA=Qatar|RO=Romania|RS=Serbia|RU=Russia|SA=Saudi Arabia|SE=Sweden|SG=Singapore|'
+    'SI=Slovenia|SK=Slovakia|TH=Thailand|TJ=Tajikistan|TN=Tunisia|TR=Turkey|TW=Taiwan|TZ=Tanzania|UA=Ukraine|'
+    'UG=Uganda|US=USA|UY=Uruguay|UZ=Uzbekistan|VN=Vietnam|YE=Yemen|ZA=South Africa').split('|'))
 
 
 def known_units():
@@ -148,6 +172,96 @@ def out_now(data, records):
             if n > len(seen.get(u, ())) and len(approved.get(u, ())) < reviews.REQUIRED_APPROVALS]
 
 
+def checked_countries(folder):
+    """{profile folder: country} for the rows the maintainer has marked as supported by evidence."""
+    path = Path(folder).resolve().parent / 'reviewers-page-working.csv'
+    if not path.exists():
+        return {}
+    with path.open(encoding='utf-8-sig', newline='') as f:
+        return {row['profile folder (private)']: COUNTRIES.get(row['country ISO'].strip().upper())
+                for row in csv.DictReader(f) if row['country counted'] == 'yes'}
+
+
+def agreed_orcid(text):
+    """(ORCID iD to show or None, what the maintainer should know or None) from one profile.md."""
+    orcid = re.search(r'^\W*ORCID:\W*([0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X])\b', text, re.M | re.I)
+    agreed = re.search(r'^\W*ORCID on Reviewers page:\W*yes\b', text, re.M | re.I)
+    if not orcid:
+        return None, 'agreed to an ORCID link, but the profile has no ORCID iD' if agreed else None
+    if not agreed:
+        return None, 'ORCID iD known, but no agreement to show it is recorded'
+    if not reviewers.valid_orcid(orcid[1].upper()):
+        return None, f'ORCID iD {orcid[1]} has a typing error'
+    return orcid[1].upper(), None
+
+
+def refresh_directory(data, records, folder):
+    """The Reviewers page data with new reviewers and agreed ORCID links, and notes to print.
+    Names and affiliations come only from the public register."""
+    data, notes = deepcopy(data), []
+    profiles = {p.parent.name: p.read_text(encoding='utf-8-sig') for p in sorted(Path(folder).glob('*/profile.md'))}
+    countries = checked_countries(folder)
+    signed = {}
+    for r in sorted(records, key=lambda r: r['issue']):
+        name, _, affiliation = (r.get('onBehalfOf') or r.get('signature') or '').partition(',')
+        signed.setdefault(reviews.reviewer_key(r), []).append((name.strip(), affiliation.strip()))
+    listed = {reviews.reviewer_key({'onBehalfOf': p['name']}) for p in data['reviewed']}
+    for pairs in signed.values():
+        if any(n == p['name'] and a.startswith(p['affiliation']) for n, a in pairs for p in data['reviewed']):
+            continue
+        name, affiliation = next((pair for pair in pairs if all(pair)), pairs[0])
+        affiliation = re.split(r'[\s,.;(]*\bORCID\b', affiliation, flags=re.I)[0].strip()
+        key = reviews.reviewer_key({'onBehalfOf': name})
+        if not name or not affiliation or key in listed:
+            notes.append(f'{name or "A reviewer without a signed name"}: add to {DIRECTORY} by hand')
+            continue
+        person = {'name': name, 'affiliation': affiliation}
+        country = affiliation.rpartition(',')[2].strip()
+        if country in COUNTRIES.values() and ',' in affiliation:
+            person = {'name': name, 'affiliation': affiliation.rpartition(',')[0].strip(), 'country': country}
+        data['agreed'] = [p for p in data['agreed'] if reviews.reviewer_key({'onBehalfOf': p['name']}) != key]
+        data['reviewed'].append(person)
+        listed.add(key)
+        notes.append(f'{name}: new on the Reviewers page')
+    for person in data['reviewed']:
+        found = [f for f in profiles if same_person(f, person['name'])]
+        text = profiles[found[0]] if len(found) == 1 else ''
+        if 'country' not in person and len(found) == 1 and countries.get(found[0]):
+            person['country'] = countries[found[0]]
+        if 'country' not in person:
+            notes.append(f'{person["name"]}: shown without a country')
+        orcid, note = agreed_orcid(text)
+        if len(found) != 1:
+            note = f'{len(found)} profile folders match this name, so no ORCID link can be shown'
+        old = person.pop('orcid', None)
+        if orcid:
+            person['orcid'] = orcid
+        if orcid != old:
+            notes.append(f'{person["name"]}: ORCID link ' + ('added' if not old else 'changed' if orcid else 'removed'))
+        if note:
+            notes.append(f'{person["name"]}: {note}')
+    try:
+        reviewers.validate(data, records)
+    except ValueError as e:
+        raise SystemExit(f'{DIRECTORY} does not match the public register: {e} Nothing was published.')
+    return data, notes
+
+
+def read_directory():
+    return json.loads((ROOT / DIRECTORY).read_text(encoding='utf-8'))
+
+
+def write_directory(data):
+    (ROOT / DIRECTORY).write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+
+
+def report_directory(notes):
+    if notes:
+        print('\nReviewers page:')
+        for note in notes:
+            print('  ' + note)
+
+
 def git(*args, check=True):
     return subprocess.run(['git', '-C', str(ROOT), *args], check=check, capture_output=True, text=True, encoding='utf-8')
 
@@ -191,9 +305,12 @@ def publish(folder, ask=input):
             raise SystemExit(f'{ROOT} has changes that are not on GitHub. Nothing was published.')
         git('checkout', '-q', '-B', 'main', 'origin/main')
         data, rows, records = build(folder)
+        shown = read_directory()
+        directory, notes = refresh_directory(shown, records, folder)
         if not asked:
             report(data, rows, records)
-            if OUT.exists() and json.loads(OUT.read_text(encoding='utf-8')) == data:
+            report_directory(notes)
+            if OUT.exists() and json.loads(OUT.read_text(encoding='utf-8')) == data and directory == shown:
                 print('The Atlas already shows these numbers. Nothing to publish.')
                 return False
             if ask('Publish this on the Atlas? Type y and press Enter: ').strip().lower() not in ('y', 'yes'):
@@ -201,7 +318,9 @@ def publish(folder, ask=input):
                 return False
             asked = True
         write(data)
-        git('add', 'data/out-for-review.json')
+        if directory != shown:
+            write_directory(directory)
+        git('add', 'data/out-for-review.json', DIRECTORY)
         if git('diff', '--cached', '--quiet', check=False).returncode == 0:
             print('The Atlas already shows these numbers. Nothing to publish.')
             return False
@@ -227,9 +346,12 @@ def main():
         return
     data, rows, records = build(args.folder)
     report(data, rows, records)
+    directory, notes = refresh_directory(read_directory(), records, args.folder)
+    report_directory(notes)
     if args.write:
         write(data)
-        print(f'Wrote {OUT}')
+        write_directory(directory)
+        print(f'Wrote {OUT} and {ROOT / DIRECTORY}')
 
 
 if __name__ == '__main__':

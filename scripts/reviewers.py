@@ -1,6 +1,7 @@
 """Validate the public directory against accepted issues. No access to private profiles."""
 from datetime import date
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -17,6 +18,16 @@ def fields(obj, required, optional=()):
 def check_date(value):
     if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
         raise ValueError('Expected a date in YYYY-MM-DD format.')
+
+
+def valid_orcid(value):
+    """An ORCID iD with a correct check digit (ISO 7064 MOD 11-2), so a typing error is caught."""
+    if not isinstance(value, str) or not re.fullmatch(r'[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]', value):
+        return False
+    total = 0
+    for digit in value.replace('-', '')[:-1]:
+        total = (total + int(digit)) * 2
+    return value[-1] == '0123456789X'[(12 - total % 11) % 11]
 
 
 def validate(data, records):
@@ -48,9 +59,11 @@ def validate(data, records):
                 fields(person, ['name', 'affiliation', 'country', 'area', 'consentDate'])
                 check_date(person['consentDate'])
             else:
-                fields(person, ['name', 'affiliation'], ['country'])
+                fields(person, ['name', 'affiliation'], ['country', 'orcid'])
             if any(not isinstance(v, str) or not v.strip() or v != v.strip() for v in person.values()):
                 raise ValueError('Expected nonempty text in reviewer fields.')
+            if 'orcid' in person and not valid_orcid(person['orcid']):
+                raise ValueError('Expected a valid ORCID iD such as 0000-0002-1825-0097.')
             name = person['name']
             normalized = reviewer_key({'onBehalfOf': name})
             if normalized in names:

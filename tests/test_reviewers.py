@@ -53,6 +53,55 @@ class Directory(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reviewers.validate(data, self.records)
 
+    def test_orcid_must_be_valid(self):
+        for orcid in ('0000-0002-1825-0097', '0000-0002-1694-233X'):
+            data = deepcopy(self.data)
+            data['reviewed'][0]['orcid'] = orcid
+            reviewers.validate(data, self.records)
+        for orcid in ('0000-0002-1825-0098', 'https://orcid.org/0000-0002-1825-0097', '', None):
+            data = deepcopy(self.data)
+            data['reviewed'][0]['orcid'] = orcid
+            with self.assertRaises(ValueError):
+                reviewers.validate(data, self.records)
+
+    def refresh(self, profile, records, data=None, csv=None):
+        import out_for_review
+        data = data or dict(reviewed=[], agreed=[], community=self.data['community'])
+        with tempfile.TemporaryDirectory() as tmp:
+            person = Path(tmp) / 'people' / 'Doe_Ann'
+            person.mkdir(parents=True)
+            (person / 'profile.md').write_text(profile, encoding='utf-8')
+            if csv:
+                (Path(tmp) / 'reviewers-page-working.csv').write_text(csv, encoding='utf-8')
+            return out_for_review.refresh_directory(data, records, person.parent)
+
+    def test_update_adds_reviewers_and_only_agreed_orcids(self):
+        orcid = '- **ORCID:** 0000-0002-1825-0097 (from their signature)\n'
+        yes = '- **ORCID on Reviewers page:** yes (2026-12-28, by email)\n'
+        record = dict(id='issue-1', issue=1, reviewer='filer', signature=None,
+                      onBehalfOf='Ann Doe, Example University, France')
+        listed = {'name': 'Ann Doe', 'affiliation': 'Example University', 'country': 'France'}
+        data, _ = self.refresh(orcid + yes, [record])
+        self.assertEqual(data['reviewed'], [dict(listed, orcid='0000-0002-1825-0097')])
+        for profile in (orcid, orcid + yes.replace('yes', 'not yet'), orcid + yes.replace('yes', 'no'), yes,
+                        orcid.replace('0097', '0098') + yes):
+            # Also takes off a link that is already shown.
+            again, notes = self.refresh(profile, [record], data)
+            self.assertEqual(again['reviewed'], [listed])
+            self.assertTrue(any('ORCID link removed' in note for note in notes))
+        self.assertIn('orcid', data['reviewed'][0])   # the input is left alone
+
+    def test_update_reads_country_and_drops_orcid_from_signature(self):
+        record = dict(id='issue-1', issue=1, reviewer='ann', onBehalfOf=None,
+                      signature='Ann Doe, Example University. ORCID 0000-0002-1825-0097.')
+        csv = 'profile folder (private),country ISO,country counted\nDoe_Ann,FR,'
+        agreed = [dict(name='Ann Doe', affiliation='X', country='France', area='Analysis', consentDate='2026-12-20')]
+        start = dict(reviewed=[], agreed=agreed, community=self.data['community'])
+        for counted, country in (('yes', {'country': 'France'}), ('no', {})):
+            data, _ = self.refresh('# Ann Doe\n', [record], start, csv + counted + '\n')
+            self.assertEqual(data['reviewed'], [{'name': 'Ann Doe', 'affiliation': 'Example University', **country}])
+            self.assertEqual(data['agreed'], [])
+
     def test_reject_email_in_fallback(self):
         bad = dict(self.records[0], onBehalfOf='New Reviewer, user@example.org')
         with self.assertRaisesRegex(ValueError, 'Email'):
@@ -125,6 +174,10 @@ assert.match(tree, /Approval #1/);
 assert.match(tree, /issues\\/2/);
 assert.match(tree, /#unit\\/New.Main/);
 assert.doesNotMatch(tree, /Reviews in progress/);
+assert.doesNotMatch(tree, /orcid/i);
+directory.reviewed.push({name:'A. Doe', affiliation:'University', orcid:'0000-0002-1825-0097'});
+renderReviewers();
+assert.equal((tree.match(/https:\\/\\/orcid.org\\/0000-0002-1825-0097/g)||[]).length, 1);
 directory.agreed.push({name:'C Poe', area:'Analysis'});
 renderReviewers();
 assert.match(tree, /Reviews in progress, listed with permission/);
