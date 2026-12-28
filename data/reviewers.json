@@ -80,7 +80,16 @@
     {
       "name": "Xinchu Fu",
       "affiliation": "Department of Mathematics, Shanghai University",
-      "country": "China"
+      "country": "China",
+      "orcid": "0000-0003-4936-0384"
+    },
+    {
+      "name": "Junhao Chen",
+      "affiliation": "SIGS, Tsinghua University"
+    },
+    {
+      "name": "Erbin Yan",
+      "affiliation": "Northwest University"
     }
   ],
   "agreed": [],
