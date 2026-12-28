@@ -28,6 +28,13 @@ const NOTES = new Set(['statement', 'New.Main', 'Lib.Analytic.Landau', 'Lib.Anal
   'Lib.General.LinearAlgebra.MatrixNormBounds', 'Lib.General.LinearAlgebra.MatrixPolynomials', 'Lib.General.Measure.FibreMeasure',
   'Lib.General.Measure.IdempotentKernel']);
 const noteUrl = id => `docs/notes/${encodeURIComponent(id)}.pdf`;
+// How the unit notes were written. The full statement is on the About and Volunteer pages; wherever notes are
+// offered, a short form links to it. Keep one wording, so that the pages never say different things.
+const NOTE_ORIGIN = 'All the unit notes, including those already sent to reviewers, were drafted by Claude (Anthropic) from the Lean source. ' +
+  'Many of them, but not all, were also compared with the Lean source by a second AI tool, Codex (OpenAI). ' +
+  'Neither replaces a human check: the mathematics of the notes is for the reviewers to check, so please read them critically.';
+const noteOrigin = () => el('p', {className: 'small'}, 'The notes were drafted by Claude, an AI system, from the Lean source; their mathematics is for the reviewers to check. ',
+  el('a', {href: '#about', textContent: 'How the notes were written'}));
 const CREDIT = 'Every review is credited by name in the Atlas’s public register, and reviewers who complete two units are invited to co-author the results paper.';
 
 // Status keys and their colours. A step's status combines its own reviews with those of
@@ -198,7 +205,7 @@ function tree() {
   const more = rest > 0 ? el('button', {type: 'button', className: 'more',
     textContent: `Show ${Math.min(PAGE, rest)} more (${rest.toLocaleString()} not shown yet)`,
     onclick: () => { shown += PAGE; tree(); }}) : null;
-  nav.replaceChildren(head,
+  nav.replaceChildren(head, mode === 'note' ? noteOrigin() : '',
     statementHit || stepHits.length ? (() => { const ul = stepList(stepHits.map(n => n.id), false); if (statementHit) ul.prepend(statementLink()); return ul; })() : '',
     unitHits.length ? el('ul', {}, ...unitHits.map(u => unitLink(u.id))) : '',
     more || '');
@@ -334,12 +341,12 @@ function reviewButton(target) {
     emailOption(target));
 }
 function noteBox(id) {
-  return NOTES.has(id)
+  return el('div', {}, NOTES.has(id)
     ? el('p', {className: 'note-link'}, el('a', {className: 'button secondary', href: noteUrl(id), target: '_blank', rel: 'noopener', textContent: 'Download the plain-mathematics note (PDF)'}),
       el('span', {className: 'small', textContent: ' Explains this unit like a short paper, without Lean, and lists the questions a reviewer answers. No Lean or Mathlib knowledge is needed.'}))
     : el('p', {className: 'small note-link'}, 'No plain-mathematics note for this unit yet. ',
       el('a', {href: mailto(`Atlas: note for ${id}`, `I would like to review ${id}. Please send me a plain-mathematics note for it.\n\nName and affiliation:\n`), textContent: 'Ask for one'}),
-      ' if you would like to review it: you do not need to read Lean.');
+      ' if you would like to review it: you do not need to read Lean.'), noteOrigin());
 }
 function coverageBox(node, needed, neededLines, files, lines) {
   const own = new Set(files.map(u => u.id));
@@ -549,6 +556,7 @@ function renderVolunteer() {
     el('p', {textContent: 'The Atlas splits the proof into 803 review units: one for each of the 802 Lean files the proof uses, plus a pilot unit on whether the formal statement says the Riemann hypothesis. Each unit is a self-contained piece of mathematics, from a page of linear algebra to a chapter of analytic number theory.'}),
     el('ul', {},
       el('li', {}, el('strong', {textContent: 'No Lean or Mathlib knowledge is needed.'}), ' For a unit you review, we provide a plain-mathematics note, written like a short paper, that states what the unit proves and how, and ends with the questions a reviewer answers. You check the mathematics.'),
+      el('li', {}, el('strong', {textContent: 'How the notes were written.'}), ' ' + NOTE_ORIGIN),
       el('li', {}, el('strong', {textContent: 'Submit on GitHub or by email.'}), ' Use the Write a review button on a unit’s page, or email a signed review to ', el('a', {href: `mailto:${CONTACT}`, textContent: CONTACT}), ' and a maintainer files it on your behalf, under your name.'),
       el('li', {}, el('strong', {textContent: 'If reviewers disagree.'}), ' A reported gap keeps the unit open until a resolution is recorded. Each substantive gap needs a documented answer and a second review by a relevant specialist. If two specialists disagree, the unit goes to a third specialist, who breaks the tie, and any remaining dissent stays on record. The register does not check these steps itself; a maintainer applies them.'),
       el('li', {}, el('strong', {textContent: 'Credit.'}), ' ' + CREDIT, ' ', el('a', {href: '#reviewers', textContent: 'Meet the reviewers'})),
@@ -561,7 +569,9 @@ function renderVolunteer() {
 function renderAbout() {
   const r = buildReport;
   show(el('h2', {textContent: 'How the atlas was built'}),
-    el('p', {textContent: 'The unit notes were prepared with Claude’s assistance; their mathematics is for the reviewers to check.'}),
+    el('h3', {textContent: 'How the unit notes were written'}),
+    el('p', {textContent: NOTE_ORIGIN}),
+    el('h3', {textContent: 'Build report'}),
     r ? el('pre', {textContent: JSON.stringify(r, null, 1)}) : el('p', {textContent: loaded ? 'The build report could not be loaded. Reload the page to try again.' : 'Loading…'}));
 }
 function renderLeanEvidence(node) {

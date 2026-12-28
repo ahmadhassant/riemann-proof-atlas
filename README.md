@@ -92,6 +92,10 @@ merging aliases and excluding independent researchers from institution counts.
 - **Proof steps.** There are 16 steps, from `riemannHypothesis` down to Theorems A, B and C. Each has a
   sketch, a Lean statement and a review task. They follow Rubinstein's outline; the summaries
   were written for the atlas and are not his.
+- **Unit notes.** All the unit notes, including those already sent to reviewers, were drafted by Claude
+  (Anthropic) from the Lean source. Many of them, but not all, were also compared with the Lean source
+  by a second AI tool, Codex (OpenAI). Neither replaces a human check: the mathematics of the notes is
+  for the reviewers to check.
 - **Review units.** Each file has a primary location for browsing. Several steps may depend on it.
   Reviewers check the mathematical argument and document how it uses its prerequisites.
 - **Coverage.** A file meets the register's review threshold after approvals from two different
