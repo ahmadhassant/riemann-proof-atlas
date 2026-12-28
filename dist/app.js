@@ -569,6 +569,9 @@ function renderVolunteer() {
 function renderAbout() {
   const r = buildReport;
   show(el('h2', {textContent: 'How the atlas was built'}),
+    el('h3', {textContent: 'Why the last step is human'}),
+    el('p', {textContent: 'Levent Alpöge found the proof working with Claude, an AI system, and it was formalised in about 17.4 million lines of Lean. A team at Anthropic then released a shorter, readable rewrite, whose Lean text was written by Claude: about 477,000 lines, of which about 300,000 are code. Most mathematicians do not read Lean, so the Atlas divides the review of this rewrite into 803 units, which are being explained one by one in ordinary mathematical language, again with AI.'}),
+    el('p', {textContent: 'But the sequence cannot end with AI. Lean has checked the formal proof, but people must still understand it, and confirm that it says what we think it says. So the last step is always a human. Reviewers may use an AI tool for small help, such as recalling a term, but they check the mathematics themselves, and the conclusions must be their own. We do not encourage using AI for the review itself.'}),
     el('h3', {textContent: 'How the unit notes were written'}),
     el('p', {textContent: NOTE_ORIGIN}),
     el('h3', {textContent: 'Build report'}),
