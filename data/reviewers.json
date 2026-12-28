@@ -13,7 +13,8 @@
     {
       "name": "Saurav Bellam",
       "affiliation": "University of Texas at Austin",
-      "country": "USA"
+      "country": "USA",
+      "orcid": "0009-0006-3068-8645"
     },
     {
       "name": "Mohan Bhupal",
@@ -91,6 +92,11 @@
     {
       "name": "Erbin Yan",
       "affiliation": "Northwest University"
+    },
+    {
+      "name": "Jean Yves Semegni",
+      "affiliation": "School of Computing and Mathematical Sciences, University of Mpumalanga",
+      "country": "South Africa"
     }
   ],
   "agreed": [],
