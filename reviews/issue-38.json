@@ -1,0 +1,14 @@
+{
+  "id": "issue-38",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.General.Analysis.GaussianIntegral",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Daidipya Mathur, received on 29 December 2026, filed on their behalf with their permission to publish. It answers the six questions of the unit note \"Matrix norm estimates, the Ostrowski-Taussky inequality and the complex Gaussian integral\" (v1, 6 pages), source lsernau/grh-lean at commit 72fead1. The review follows as received; only the email address is left out.\n\nQ1: The statements are correct and the proofs are complete, given F1.\n\nQ2: The eigenvalue argument is correct and complete, including the case det H = 0. The statement with the factor 2^|n| is a correct form of the Ostrowski–Taussky inequality.\n\nQ3: The real Jacobian |det u|^2 is correct, and the direction of the factor (image measure) is right. The normalisation of νι is as stated.\n\nQ4: The congruence A = p^∗ diag(d)p is correct. The one-variable computation and the reduction of Theorem 12 to it are both correct, including the normalising constant and the remark on integrability. \n\nQ5:  F1–F7 stated accurately enough to be checked against textbooks. However, I think there's a problem with confusing notation, specifically in Lemmas 10 and 11. i is used as both sqrt(-1) and summation/coordination index in both lemmas, and d is used as a complex parameter right next to the differential dz in lemma 11. However, these don't affect correctness, so you can consider them as minor nitpicks. \n\nQ6:\n\nConclusion: Verified — the definitions are sensible, all the lemmas and theorems are correct under the stated hypotheses, and the proofs are complete. \n\nName and affiliation: Daidipya Mathur, IIT Roorkee\n\n\t\t\nPublish in the Atlas's public register: [Yes]\n\nAgree to CC BY 4.0 publication and citation with your name: [Yes]",
+  "signature": null,
+  "onBehalfOf": "Daidipya Mathur, IIT Roorkee",
+  "issue": 38,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-29T23:00:38Z"
+}
