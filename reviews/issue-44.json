@@ -1,0 +1,14 @@
+{
+  "id": "issue-44",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.Adelic.TraceFormula.LineDeterminant",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Wojciech Michałowski, received on 30 December 2026, filed on their behalf with their permission to publish. It covers the unit note \"Traces that determine a trace: generalised eigenspaces and a determinant identity\" (v1.1a, 5 pages), source lsernau/grh-lean at commit 72fead1. The consent to publication under CC BY 4.0 and to citation by name was given with their email of 29 December 2026. The review follows as received; only the layout is changed.\n\n**Q1 Generalised eigenspaces**\n\nI checked the binomial expansion on each generalised eigenspace. Since N is nilpotent and commutes with T_μ, all terms containing positive powers of N have zero trace. The Vandermonde argument also explains why positive powers alone cannot recover the coefficient at zero.\n\n**Q2 Characteristic polynomials**\n\nFor invertible operators, all eigenvalues are nonzero, so Q1 gives their algebraic multiplicities. Equality of dimensions follows from equality of the characteristic polynomials. I also checked what happens without invertibility using [1] and diag(1, 0).\n\n**Q3 The determinant**\n\nI derived the determinant formula by decomposing the space into the image and kernel of e. Both operators preserve the generalised eigenspaces, and their restrictions remain adjoints. Normality of A is unnecessary.\n\n**Q4 Theorem 10**\n\nI checked how equality of the characteristic polynomials gives equality of the restricted ranks. I also tested the commutation assumption using a two-dimensional example. Without commutation with T⁻, all measured traces can vanish while tr(Ne) = 2/5.\n\n**Q5 Clarity**\n\nI would explicitly state that S is finite and that the rank conclusion concerns only nonzero eigenvalues. Adding a one-dimensional block with A = 0 shows why the total rank can change while all measured traces remain unchanged.\n\n**Q6 Verdict**\n\nApprove. I found the proof of Theorem 10 correct under the stated assumptions. My suggestions concern notation and the role of the zero eigenvalue.\n\nWojciech Michałowski, Independent Researcher, Poland",
+  "signature": null,
+  "onBehalfOf": "Wojciech Michałowski, Independent Researcher, Poland",
+  "issue": 44,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-30T15:18:16Z"
+}
