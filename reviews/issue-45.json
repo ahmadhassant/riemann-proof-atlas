@@ -1,0 +1,14 @@
+{
+  "id": "issue-45",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "New.Appendix.DiscreteSeries.MinorSecondOrder",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Wojciech Michałowski, received on 30 December 2026, filed on their behalf with their permission to publish. It covers the unit note \"One minor of a product of three exponentials, to second order\" (v1.1, 5 pages), source lsernau/grh-lean at commit 72fead1. The consent to publication under CC BY 4.0 and to citation by name was given with their email of 29 December 2026. The review follows as received; only the layout is changed.\n\n**Q1 Third-order estimates**\n\nI checked the three error terms separately. Their coefficients add up to 373/54 < 8, and applying the estimate at 3ρ gives 216ρ³. Estimating traces of products directly avoids introducing a factor of √n.\n\n**Q2 Main terms**\n\nI expanded the product of the three exponentials to second order and obtained the stated formula for Φ. I also checked the order of the factors using a 2 × 2 example. Reversing the product changed Φ from t² to zero, so the order i < j matters.\n\n**Q3 Scaling**\n\nI checked that the normalised determinant stays in the right half-plane throughout the disc. The scaled remainder is even and vanishes at zero, so the second-order Schwarz lemma applies. I obtained 1728δζ². For ζ ≥ δ, the cubic estimate suffices, and for ζ = 0, the remainder vanishes.\n\n**Q4 Background facts**\n\nI checked F1-F5, including the determinant identity using Jacobi’s formula. For F5, I applied the maximum modulus principle to f(z)/z², extending it at zero. I found all five facts correct and sufficient.\n\n**Q5 Clarity**\n\nI would write tr((QL)²) explicitly to avoid confusion with (tr(QL))². I also checked an example where D = 1 and Φ = 2πi. It shows why the parentheses in Log(De^{−Φ}) are important.\n\n**Q6 Verdict**\n\nApprove. I find the proof of Theorem 12 correct. My calculations give the dimension-independent bound 1728δζ², which is stronger than the stated bound. My only suggestions concern notation.\n\nWojciech Michałowski, Independent Researcher, Poland",
+  "signature": null,
+  "onBehalfOf": "Wojciech Michałowski, Independent Researcher, Poland",
+  "issue": 45,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-30T15:18:34Z"
+}
