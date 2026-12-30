@@ -55,6 +55,14 @@ body:
       label: Filed on behalf of (maintainers only)
       description: "Leave empty for your own review. Maintainers filing a review that a reviewer sent by email: give the reviewer's name and affiliation as signed, such as `Jane Doe, University of X`, leave Name and affiliation empty, and paste the review into the notes. It then counts as that reviewer's approval. Filed by anyone other than the owner or a collaborator, it is not recorded."
   - type: checkboxes
+    id: human
+    attributes:
+      label: Human audit
+      description: "The Atlas is a human audit. You may use an AI tool for small help, such as recalling a term, but check the mathematics yourself and let the conclusions be your own. We do not encourage using AI for the review itself. Maintainers filing for someone else: tick the box only if it is true of the reviewer."
+      options:
+        - label: 'I checked the mathematics myself, and this review is in my own words. If I used an AI tool, I say what for. (In a review filed on behalf of someone, "I" is the reviewer.)'
+          required: true
+  - type: checkboxes
     id: license
     attributes:
       label: License

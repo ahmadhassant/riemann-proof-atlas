@@ -379,6 +379,25 @@ class Blocker3RegisterValidation(unittest.TestCase):
         self.assertEqual(REG.check(item), [])
 
 
+    def test_human_audit_box_is_required_and_separate_from_the_license(self):
+        form = (ROOT / '.github' / 'ISSUE_TEMPLATE' / 'review.yml').read_text(encoding='utf-8')
+        fields = dict(re.findall(r'^    id: (\w+)\n(.*?)(?=^  - type:|\Z)', form, re.M | re.S))
+        for name in ('human', 'license'):
+            self.assertEqual((fields[name].count('- label:'), fields[name].count('required: true')), (1, 1), name)
+        rule = ('I checked the mathematics myself, and this review is in my own words. '
+                'If I used an AI tool, I say what for.')
+        self.assertIn(rule, fields['human'])
+        self.assertIn(rule, (ROOT / 'CONTRIBUTING.md').read_text(encoding='utf-8'))
+        # The box changes nothing in the record, and ticking it is not consent to the licence.
+        record = rec(6, 'New.Main')
+        for consent in (True, False):
+            old = issue_for(record, consent=consent)['body']
+            new = old.replace('### License', f'### Human audit\n\n- [X] {rule}\n\n### License')
+            self.assertNotEqual(old, new)
+            read = [reviews.record_from_issue(6, body, 'alice', record['created']) for body in (old, new)]
+            self.assertEqual(read[0], read[1])
+            self.assertEqual(read[1]['license'], reviews.LICENSE if consent else None)
+
     def test_issue_form_options_match_the_register(self):
         form = (ROOT / '.github' / 'ISSUE_TEMPLATE' / 'review.yml').read_text(encoding='utf-8')
         for label in [*reviews.KINDS, reviews.TEST_KIND]:

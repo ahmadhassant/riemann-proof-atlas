@@ -19,6 +19,13 @@ correct and understandable piece of mathematics, and does the formal statement s
 reading map claims? Point out definitions that do not mean what their names suggest. Point out
 hypotheses that are never satisfiable, and statements that are weaker than the step needs.
 
+## Use of AI tools
+
+The Atlas is a human audit. You may use an AI tool for small help, such as recalling a term, but check the mathematics yourself and let the conclusions be your own. We do not encourage using AI for the review itself.
+
+The review form asks you to confirm: "I checked the mathematics myself, and this review is in my own words. If I used an AI tool, I say what for." In a review filed on behalf of someone, "I" is the
+reviewer, and the maintainer ticks the box only if it is true of the reviewer.
+
 ## Review types
 
 - **Approve.** You checked every proof-relevant result in scope and supplied evidence for your conclusion.
