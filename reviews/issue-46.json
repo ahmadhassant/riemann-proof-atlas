@@ -1,0 +1,14 @@
+{
+  "id": "issue-46",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.Analytic.QuadraticTwist",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Marco Mantovanelli on 30 December 2026, filed on their behalf with their permission to publish. It covers the unit note \"Primes whose quadratic twists have no zero in a box\" (v1, 7 pages), source lsernau/grh-lean at commit 72fead1. This is the short version in their own words that they sent after a first, longer email of the same day. The name, the affiliation and the consent to publication under CC BY 4.0 and to citation by name were given in the first email. The answers follow as received; only the layout is changed.\n\n**Q1**: The boundary estimates and the three-lines argument look correct to me.\n\nSubstituting the lower bound $6\\delta$ for the interpolation weight gives the required exponent of at most $-2\\delta$.\n\nIn Lemma 1(b), I would add the assumption $\\int_0^\\infty |\\theta_c(u)|\\,\\frac{du}{u}<\\infty$ for $r=0$.\n\nThe example $c(n)=1$ shows why this is necessary. The subsequent applications are not affected since the mollifier uses $r=1/T>0$ and F3 ensures absolute convergence in Lemma 3.\n\n**Q2**: The distinction between square and non-square odd parts makes sense. Integrating $u^{-\\delta}$ against $du/u$ from $1/T$ to infinity gives exactly the additional factor $T^\\delta/\\delta$ needed for the final estimate.\n\n**Q3**: The reciprocity and conductor arguments are convincing. Dividing the mean value bound by $T^{2\\delta}$ gives the expected bound $O(T^{2-\\delta})$ for the exceptional primes. The final contradiction using F9 works.\n\n**Q4**: The assumptions appear sufficient for both main theorems. The invertibility of $a$ allows F9 to be applied, and the finite number of characters ensures that the same prime works for all of them.\n\n**Q5**: The explanation is clear and easy to follow.\n\n**Q6**: I recommend approval with the small correction mentioned above.",
+  "signature": null,
+  "onBehalfOf": "Marco Mantovanelli, Independent Researcher, Gütersloh, Germany",
+  "issue": 46,
+  "license": "CC-BY-4.0",
+  "created": "2026-12-30T18:54:05Z"
+}
