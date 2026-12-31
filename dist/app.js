@@ -566,14 +566,56 @@ function renderVolunteer() {
     registerReady() && unitList.length ? progressBars() : null,
     el('p', {className: 'small', textContent: 'Lean kernel-checked. The Atlas’s structured human audit is pending. A review records what one mathematician checked in one unit. It is not a claim that the proof as a whole has been verified.'}));
 }
+// The figure on the About page: how a unit is prepared and reviewed. Keep it in step with NOTE_ORIGIN.
+function unitFlow() {
+  const step = (who, title, text, className = '') => el('li', {className},
+    el('span', {className: 'who', textContent: who}), el('strong', {textContent: title}), el('p', {textContent: text}));
+  const down = () => el('div', {className: 'down'});
+  const result = (className, title, text) => el('div', {className}, el('strong', {textContent: title}), el('p', {textContent: text}));
+  return el('figure', {className: 'unit-flow'},
+    el('div', {className: 'cycle'},
+      el('section', {className: 'by-program'},
+        el('h4', {textContent: 'Translated from Lean by fixed rules'}),
+        el('ol', {className: 'two'},
+          step('Lean source', '1. One unit of the proof', 'One of 803 review units, nearly all of them a single Lean file. The version of the proof is fixed, so everyone reviews the same text.'),
+          step('Program with fixed rules (no AI)', '2. The statements are translated', 'The program writes the definitions and statements in mathematical notation. What it cannot translate, it marks.', 'program')),
+        el('div', {className: 'tested'}, el('span', {className: 'who', textContent: 'Codex and Claude Fable 5.2 (AI)'}), el('strong', {textContent: 'The program was tested on samples'}),
+          el('p', {textContent: 'Codex searched the translations of 234 units for faults. Claude Fable 5.2 compared 30 units, and later 141 more statements, with Lean. The faults they found were corrected in the program, so for all units. This is a test of the program, not a check of every note.'}))),
+      down(),
+      el('section', {className: 'by-machine'},
+        el('h4', {textContent: 'Explained with AI and compared with Lean'}),
+        el('ol', {},
+          step('Claude (AI)', '3. An explanation is drafted', 'Claude explains what the unit does and how the proofs go, and adds questions for the reviewer.'),
+          step('Project lead', '4. A person goes over the note', 'The project lead, a computer scientist, goes over the content but does not check the mathematics.', 'person'),
+          step('Codex and Claude (AI)', '5. Faults are found and corrected', 'Codex compares the note with the Lean source. Claude checks its findings, corrects the note and clears it for review.'))),
+      down(),
+      el('section', {className: 'by-people'},
+        el('h4', {textContent: 'Reviewed by mathematicians: always the last step for a unit'}),
+        el('ol', {},
+          step('Mathematician', '6. A reviewer takes the unit', 'A volunteer who works in the area agrees to review it, and receives the note and the reviewer guide.'),
+          step('Mathematician', '7. The reviewer checks the mathematics', 'They check the argument themselves, answer the questions, and reach their own verdict: approve, or report a gap.', 'key'),
+          step('Reviewer or maintainer', '8. The review is filed', 'With the reviewer’s consent it is published on GitHub, under their name, and appears in the Atlas’s public register.'))),
+      el('div', {className: 'splits'}, down(), down()),
+      el('div', {className: 'results'},
+        result('gap', 'If the reviewer reports a gap', 'The unit shows an open gap. The gap is answered and a relevant specialist reviews it. It stays open until a resolution is recorded.'),
+        result('approved', 'If the reviewer approves', 'The unit gains one approval. It meets the review threshold when it has two independent approvals and no open gap. Its note can help to improve the program.')),
+      el('span', {className: 'return', textContent: 'Approved notes can help to improve the program, in rounds'})),
+    el('p', {className: 'route'}, el('b', {textContent: 'The program is improved in rounds.'}), ' It does not learn by itself. AI tools help to improve its rules by comparing its text with earlier notes and with Lean, but the program itself runs without AI. No mathematician has checked the program.'),
+    el('p', {className: 'route'}, 'Before the program existed, Claude drafted 218 notes directly from the Lean source. Many of them, but not all, were compared with Lean by Codex. On 31 December 2026, 33 of these 218 units had at least one recorded approval.'),
+    el('p', {className: 'route'}, 'The first round used 61 of these notes, corrected against Lean. None of the 61 units had an approval. The second round had 185 of the notes, and 29 of those units had an approval when it ended. On 31 December 2026 the first ten notes made with the program were ready, and none had been sent to a reviewer.'),
+    el('figcaption', {textContent: 'A review records what one mathematician checked in one unit. It is not a claim that the proof as a whole has been verified.'}));
+}
 function renderAbout() {
   const r = buildReport;
   show(el('h2', {textContent: 'How the atlas was built'}),
     el('h3', {textContent: 'Why the last step is human'}),
     el('p', {textContent: 'Levent Alpöge found the proof working with Claude, an AI system, and it was formalised in about 17.4 million lines of Lean. A team at Anthropic then released a shorter, readable rewrite, whose Lean text was written by Claude: about 477,000 lines, of which about 300,000 are code. Most mathematicians do not read Lean, so the Atlas divides the review of this rewrite into 803 units, which are being explained one by one in ordinary mathematical language, again with AI.'}),
     el('p', {textContent: 'But the sequence cannot end with AI. Lean has checked the formal proof, but people must still understand it, and confirm that it says what we think it says. So the last step is always a human. Reviewers may use an AI tool for small help, such as recalling a term, but they check the mathematics themselves, and the conclusions must be their own. We do not encourage using AI for the review itself.'}),
+    el('h3', {textContent: 'How a unit is prepared and reviewed'}),
+    unitFlow(),
     el('h3', {textContent: 'How the unit notes were written'}),
     el('p', {textContent: NOTE_ORIGIN}),
+    el('p', {textContent: 'This describes the notes made before the program in the figure above. In a note made with the program, the program writes the definitions and statements, and Claude drafts the rest.'}),
     el('h3', {textContent: 'Build report'}),
     r ? el('pre', {textContent: JSON.stringify(r, null, 1)}) : el('p', {textContent: loaded ? 'The build report could not be loaded. Reload the page to try again.' : 'Loading…'}));
 }
