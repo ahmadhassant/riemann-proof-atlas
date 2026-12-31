@@ -704,13 +704,14 @@ function renderLeanEvidence(node) {
       el('pre', {textContent: [leanEvidence.lean, 'Proof revision ' + leanEvidence.revision, 'Mathlib ' + leanEvidence.mathlib,
         'Checked at ' + check.checkedAt, check.source, check.log].join('\n\n')})) : null);
 }
+const SITE_TITLE = document.title;
 function render() {
   cov = coverage();
   try { tree(); } catch (e) { console.error(e); }
   try { dashboard(); } catch (e) { console.error(e); }
   const r = route();
   const reviewing = r.kind === 'reviewers';
-  document.title = reviewing ? 'Reviewers · Riemann Proof Atlas' : 'Riemann Proof Atlas';
+  document.title = (reviewing ? 'Reviewers · ' : '') + SITE_TITLE;
   document.body.classList.toggle('reviewers-page', reviewing);
   const reviewersLink = document.querySelector('header a[href="#reviewers"]');
   if (reviewing) reviewersLink.setAttribute('aria-current', 'page');

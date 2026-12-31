@@ -42,7 +42,9 @@ footer{display:block}
 .progress-row p{margin:10px 0 4px}
 .progress.out span{background:repeating-linear-gradient(45deg,#205d9a 0 4px,#9dbbd8 4px 8px)}
 /* The banner. Its drawing has its own width and height in index.html, so it stays small whatever stylesheet a browser holds. */
-header>a{display:flex;align-items:center}.mark{flex:none}
+header>a{display:flex;align-items:center;line-height:1.25}.mark{flex:none}header>a small{display:block;font-size:.8rem;font-weight:400}
+@media(max-width:700px){header{flex-wrap:wrap;gap:10px}}
+.intro .subtitle{font:italic clamp(1.3rem,2.6vw,1.9rem)/1.2 Georgia,serif;color:#c1dfae;margin:0 0 16px}
 .ask h2{font-size:clamp(1.7rem,2.4vw,2.2rem);line-height:1.12;margin:16px 0 0;text-wrap:balance}.ask h2 em{color:#f7a78d}.ask svg{display:block;max-width:100%}
 .intro .ask p{font-size:.95rem;letter-spacing:0;color:#fffaed;margin:10px 0 0}
 .intro.with-ask{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px clamp(32px,4vw,80px);align-items:center}

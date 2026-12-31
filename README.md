@@ -1,4 +1,4 @@
-# Riemann Proof Atlas
+# Riemann Proof Atlas: a distributed human audit
 
 An open project to audit and explain a Lean 4 proof of Mathlib's formal statement of the Riemann
 hypothesis. Lean kernel-checked. The Atlas's structured human audit is pending.
