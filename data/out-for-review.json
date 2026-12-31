@@ -1,6 +1,6 @@
 {
  "asOf": "2026-12-31",
- "people": 211,
+ "people": 214,
  "reviewers": {
   "Lib.Adelic.Hecke.Basic": 2,
   "Lib.Adelic.QuotientMeasure.Basic": 2,
@@ -170,7 +170,7 @@
   "New.UpperBound.ElementaryDivisors.TwistingData": 2,
   "New.UpperBound.Objects.InsertBlock": 2,
   "New.UpperBound.Objects.LabelsAndIndexTypes": 1,
-  "New.UpperBound.Size.ClassCount": 1,
+  "New.UpperBound.Size.ClassCount": 2,
   "New.UpperBound.Size.Estimates": 2,
   "Statements": 2,
   "statement": 4
