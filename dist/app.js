@@ -566,12 +566,13 @@ function renderVolunteer() {
     registerReady() && unitList.length ? progressBars() : null,
     el('p', {className: 'small', textContent: 'Lean kernel-checked. The Atlas’s structured human audit is pending. A review records what one mathematician checked in one unit. It is not a claim that the proof as a whole has been verified.'}));
 }
+// The parts of the three figures on the About page.
+const step = (who, title, text, className = '') => el('li', {className},
+  el('span', {className: 'who', textContent: who}), el('strong', {textContent: title}), el('p', {textContent: text}));
+const down = () => el('div', {className: 'down'});
+const result = (className, title, text) => el('div', {className}, el('strong', {textContent: title}), el('p', {textContent: text}));
 // The figure on the About page: how a unit is prepared and reviewed. Keep it in step with NOTE_ORIGIN.
 function unitFlow() {
-  const step = (who, title, text, className = '') => el('li', {className},
-    el('span', {className: 'who', textContent: who}), el('strong', {textContent: title}), el('p', {textContent: text}));
-  const down = () => el('div', {className: 'down'});
-  const result = (className, title, text) => el('div', {className}, el('strong', {textContent: title}), el('p', {textContent: text}));
   return el('figure', {className: 'unit-flow'},
     el('div', {className: 'cycle'},
       el('section', {className: 'by-program'},
@@ -605,6 +606,74 @@ function unitFlow() {
     el('p', {className: 'route'}, 'The first round used 61 of these notes, corrected against Lean. None of the 61 units had an approval. The second round had 185 of the notes, and 29 of those units had an approval when it ended. On 31 December 2026 the first ten notes made with the program were ready, and none had been sent to a reviewer.'),
     el('figcaption', {textContent: 'A review records what one mathematician checked in one unit. It is not a claim that the proof as a whole has been verified.'}));
 }
+// How the rules of the program were developed.
+function rulesFlow() {
+  return el('figure', {className: 'unit-flow'},
+    el('div', {className: 'cycle'},
+      el('section', {className: 'by-both'},
+        el('h4', {textContent: 'Start'}),
+        el('ol', {className: 'two'},
+          step('Claude Opus 5.6, to the project lead’s plan', '1. First version', 'A program with written rules that turn Lean into ordinary mathematics. Tried on 16 units.'),
+          step('Two separate sets', '2. Units divided', 'Development units (61, later 234) are used to refine the rules. Held-out test units (29, later 20 more) are not.', 'fixed'))),
+      down(),
+      el('section', {className: 'by-machine'},
+        el('h4', {textContent: 'Refine the rules'}),
+        el('ol', {className: 'two'},
+          step('Codex in round 1, Claude Opus 5.6 in round 2', '3. Read the output', 'The statements the program wrote for development units are read beside the Lean source and earlier notes.'),
+          step('The program changes here', '4. Correct a general rule', 'Each correction holds for every unit, not only for the one where the fault was seen. A rule may not name a unit.', 'program rules'))),
+      down(),
+      el('section', {className: 'by-program'},
+        el('h4', {textContent: 'Test the change'}),
+        el('ol', {},
+          step('Program, no AI', '5. Small tests', '76 tests, each for a single convention of the translation.'),
+          step('Program, no AI', '6. All 802 units', 'Since version 0.4.1, every unit is run again and its statements are compared before and after.'),
+          step('Program, no AI', '7. Held-out units', 'A score measures how much is translated, not whether it is right. Last scored at version 0.4.3.'))),
+      down(),
+      el('section', {className: 'by-machine'},
+        el('h4', {textContent: 'Search for faults'}),
+        el('ol', {className: 'two'},
+          step('Codex and Claude Fable 5.2', '8. Look for wrong statements', 'They compare the program’s statements with Lean, for part of the units, not for all.'),
+          step('Claude Opus 5.6, using Lean and Mathlib', '9. Confirm each fault', 'A reported fault leads to a correction only after it is confirmed in the source.'))),
+      el('div', {className: 'splits'}, down(), down()),
+      el('div', {className: 'results'},
+        result('', 'If no confirmed fault is left to correct', 'The version is used. On 31 December 2026 this was version 0.4.4.'),
+        result('approved', 'If a fault is confirmed', 'Back to step 4. The rule is corrected and the change is tested again.')),
+      el('span', {className: 'return', textContent: 'Refining the rules, again'})),
+    el('p', {className: 'route'}, el('b', {textContent: 'This is not machine learning: no model is trained.'}), ' The rules are written in plain text. AI tools helped to write and correct them, but the finished program uses no AI. No mathematician has checked the program itself. Codex was used with the model GPT-6.3 Astra.'));
+}
+// How the program makes a note.
+function noteFlow() {
+  return el('figure', {className: 'unit-flow'},
+    el('section', {className: 'by-program'},
+      el('h4', {textContent: 'The program, without AI'}),
+      el('ol', {className: 'two'},
+        step('Input', '1. Lean file', 'One unit, at the fixed commit. The program stops if the file differs.'),
+        step('Lean itself', '2. Read by Lean', 'Lean processes the unit. Every definition, statement and proof step is recorded as data.')),
+      down(),
+      el('ol', {className: 'one'},
+        step('The program', '3. Fixed rules', '1,351 written rules, and special cases in the code, turn the data into ordinary mathematics.', 'rules')),
+      el('div', {className: 'splits'}, down(), down()),
+      el('ol', {className: 'two either'},
+        step('The program detects no loss', 'Translated', 'The same input always gives the same text. A name without a rule keeps its Lean name and is listed.'),
+        step('The program cannot do it safely', 'NOT TRANSLATED', 'The program says so, gives the reason and shows the exact Lean text. This happens for 44 of 24,161 statements and definitions.', 'marked')),
+      el('div', {className: 'splits'}, down(), down()),
+      el('ol', {className: 'one'},
+        step('Output', '4. Reference file', 'All statements of the unit, with a report. The PDF is read back to check that its formulas can be copied.'))),
+    down(),
+    el('section', {className: 'by-machine'},
+      el('h4', {textContent: 'The short note, with AI'}),
+      el('ol', {},
+        step('Claude Opus 5.6', '5. Explanation', 'Writes what the unit does, the ideas of the proofs and the questions for the reviewer. Chooses which statements to show.'),
+        step('Program, no AI', '6. Exact statements', 'Inserts the statements unchanged and lists those not shown. The ten trial notes have 5 to 7 pages.', 'fixed'),
+        step('Codex, then Claude Opus 5.6', '7. Comparison with Lean', 'Codex reports problems. Claude confirms them in Lean and corrects them.'))),
+    down(),
+    el('section', {className: 'by-people'},
+      el('h4', {textContent: 'People'}),
+      el('ol', {className: 'two'},
+        step('Project lead', '8. Content', 'Goes over the content of the note, but does not check its mathematics.'),
+        step('Mathematicians', '9. Human review', 'Each reviewer approves the argument or reports a gap. This is always the last step.'))),
+    el('p', {className: 'route'}, 'A wrong statement is corrected in the program’s rules, never by hand in the note. On 31 December 2026, ten trial notes had been made this way and none had yet been sent to a reviewer. Codex was used with the model GPT-6.3 Astra.'));
+}
 function renderAbout() {
   const r = buildReport;
   show(el('h2', {textContent: 'How the atlas was built'}),
@@ -613,9 +682,13 @@ function renderAbout() {
     el('p', {textContent: 'But the sequence cannot end with AI. Lean has checked the formal proof, but people must still understand it, and confirm that it says what we think it says. So the last step is always a human. Reviewers may use an AI tool for small help, such as recalling a term, but they check the mathematics themselves, and the conclusions must be their own. We do not encourage using AI for the review itself.'}),
     el('h3', {textContent: 'How a unit is prepared and reviewed'}),
     unitFlow(),
+    el('h3', {textContent: 'How the rules of the program were developed'}),
+    rulesFlow(),
+    el('h3', {textContent: 'How the program makes a note'}),
+    noteFlow(),
     el('h3', {textContent: 'How the unit notes were written'}),
     el('p', {textContent: NOTE_ORIGIN}),
-    el('p', {textContent: 'This describes the notes made before the program in the figure above. In a note made with the program, the program writes the definitions and statements, and Claude drafts the rest.'}),
+    el('p', {textContent: 'This describes the notes made before the program in the figures above. In a note made with the program, the program writes the definitions and statements, and Claude drafts the rest.'}),
     el('h3', {textContent: 'Build report'}),
     r ? el('pre', {textContent: JSON.stringify(r, null, 1)}) : el('p', {textContent: loaded ? 'The build report could not be loaded. Reload the page to try again.' : 'Loading…'}));
 }
