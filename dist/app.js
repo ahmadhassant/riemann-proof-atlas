@@ -603,7 +603,7 @@ function unitFlow() {
       el('span', {className: 'return', textContent: 'Approved notes can help to improve the program, in rounds'})),
     el('p', {className: 'route'}, el('b', {textContent: 'The program is improved in rounds.'}), ' It does not learn by itself. AI tools help to improve its rules by comparing its text with earlier notes and with Lean, but the program itself runs without AI. No mathematician has checked the program.'),
     el('p', {className: 'route'}, 'Before the program existed, Claude drafted 218 notes directly from the Lean source. Many of them, but not all, were compared with Lean by Codex. On 31 December 2026, 33 of these 218 units had at least one recorded approval.'),
-    el('p', {className: 'route'}, 'The first round used 61 of these notes, corrected against Lean. None of the 61 units had an approval. The second round had 185 of the notes, and 29 of those units had an approval when it ended. On 31 December 2026 the first ten notes made with the program were ready, and none had been sent to a reviewer.'),
+    el('p', {className: 'route'}, 'The first round used 61 of these notes, corrected against Lean. None of the 61 units had an approval. The second round had 185 of the notes, and 29 of those units had an approval when it ended. On 31 December 2026 the first ten notes made with the program were ready. The first of them went to a reviewer in January 2027.'),
     el('figcaption', {textContent: 'A review records what one mathematician checked in one unit. It is not a claim that the proof as a whole has been verified.'}));
 }
 // How the rules of the program were developed.
@@ -672,7 +672,7 @@ function noteFlow() {
       el('ol', {className: 'two'},
         step('Project lead', '8. Content', 'Goes over the content of the note, but does not check its mathematics.'),
         step('Mathematicians', '9. Human review', 'Each reviewer approves the argument or reports a gap. This is always the last step.'))),
-    el('p', {className: 'route'}, 'A wrong statement is corrected in the program’s rules, never by hand in the note. On 31 December 2026, ten trial notes had been made this way and none had yet been sent to a reviewer. Codex was used with the model GPT-6.3 Astra.'));
+    el('p', {className: 'route'}, 'A wrong statement is corrected in the program’s rules, never by hand in the note. On 31 December 2026, ten trial notes had been made this way. The first of them went to a reviewer in January 2027. Codex was used with the model GPT-6.3 Astra.'));
 }
 function renderAbout() {
   const r = buildReport;
