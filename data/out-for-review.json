@@ -1,6 +1,6 @@
 {
  "asOf": "2027-01-01",
- "people": 214,
+ "people": 215,
  "reviewers": {
   "Lib.Adelic.Hecke.Basic": 2,
   "Lib.Adelic.QuotientMeasure.Basic": 2,
@@ -28,7 +28,7 @@
   "Lib.Analytic.QuadraticTwist": 2,
   "Lib.Analytic.ZeroSymmetry": 2,
   "Lib.CM.FiniteLattices": 1,
-  "Lib.CM.Integrality.Doubling": 1,
+  "Lib.CM.Integrality.Doubling": 2,
   "Lib.CM.KroneckerLimit": 1,
   "Lib.CM.Sigma.Basic": 2,
   "Lib.CM.Sigma.ThetaSections": 2,
