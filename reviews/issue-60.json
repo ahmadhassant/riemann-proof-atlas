@@ -1,0 +1,14 @@
+{
+  "id": "issue-60",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "New.UpperBound.Objects.InsertBlock",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Victor Henrique Cabral Pinheiro, received on 1 January 2027, filed on their behalf with their permission to publish. It covers the unit note \"Inserting a block of consecutive numbers into a list with signs\" (v1, 5 pages), source lsernau/grh-lean at commit 72fead1. The signed review follows as received; only the layout is changed.\n\nThe reviewer wrote with the answers: \"I disclose that I did use a.i. as a helper when going through the files but not more than what it was allowed.\"\n\n**Q1. Parities:** Yes. By (S1), n_B ≡ #S(1 + #B) (mod 2). In the four cases (#S, #B) mod 2 = (0,0), (0,1), (1,0), (1,1), n_B ≡ 0, 0, 1, 0 and δ_B = 0, 0, 0, 1. So, n_B ≡ #S − δ_B every time, which is (iv). And in all four cases δ_B ≡ n_B′ and δ_B′ ≡ n_B, which is (v).\n\n**Q2. Gap:** Yes, the proof is complete. If s_i ≠ s_j, some centre c outside B counts for exactly one of the two entries y and y′, so 2z_c lies between them. Both are at distance at least h + ℓ_c from 2z_c, by Lemma 1(i). So |l_i − l_j| ≥ 2(h + ℓ_c) ≥ 2h.\n\n**Q3. Insertion:** Yes. n̄′ = δ_B and n̄ = δ_B′, so each list is raised by the parity of the other list’s length. The raised sets are E(B) and E(B′) = E(B) ∪ [z_c; ℓ_c]. The signs of a common entry differ exactly when c counts for it.\n\n**Q4. The theorem:** Yes. The key facts are n − 2⌊n/2⌋ = n̄ and n − 2⌈n/2⌉ = −n̄. For the down case, L_i = (l_i + n̄′) − 2z_c. So (R2) is Proposition 3 shifted by −2z_c, and (R3) holds because c counts for an entry exactly when L_i < 0. For the up case, negating the lists and reflecting by y ↦ 2z_c − y gives the same result. (R1) comes from proposition 2.\n\n**Q5. Clarity:** I don’t think so.\n\n**Q6. Signed note:** repeat what was written for the other q6.\n\n(The Q6 they refer to, from their review of Lib.Adelic.Unitary.GramMatrix in the same file: \"I conclude that this unit is sound, correct and clear enough. Approve. I approve that this appear’s in atlas public register as explained in the e-mail and that it is published under the CC BY 4.0 licence and may be cited, with my name, in papers about the atlas. Name: Victor Henrique Cabral Pinheiro. Name for citations: PINHEIRO, V.H.C. My affiliations are: 1. Department of Nuclear Engineering, Federal University of Rio de Janeiro, Rio de Janeiro, Brazil and 2. Institute of Computer Science, University of Tartu, Tartu, Estonia. I agree that my ORCID ID be included. It’s: 0000-0003-1112-2620.\")",
+  "signature": null,
+  "onBehalfOf": "Victor Henrique Cabral Pinheiro, Department of Nuclear Engineering, Federal University of Rio de Janeiro, Brazil, and Institute of Computer Science, University of Tartu, Estonia",
+  "issue": 60,
+  "license": "CC-BY-4.0",
+  "created": "2027-01-01T18:57:30Z"
+}
