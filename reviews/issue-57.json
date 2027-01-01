@@ -1,0 +1,14 @@
+{
+  "id": "issue-57",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.DiscreteSeries.Bruhat.SphereFibres",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email, with a one-page report (PDF and LaTeX), by Ahmed Bensedik on 1 January 2027, filed on their behalf with their permission to publish. It covers the unit note \"The spheres of C^k as fibres of y -> |y|^2: a continuous family of measures\" (v1.1, 3 pages), source lsernau/grh-lean at commit 72fead1. The review follows as received; only the layout is changed. Q5 (clarity) was left without an answer.\n\n**Q1.** The constant in F1, the factor $2$ in the change of variable $r = 2t$, and the measure $\\mathrm{d}t$ are consistent, and point (ii) holds for constant functions.\n\n**Q2.** Yes, the family is continuous at $t = 0$ for $k \\geq 2$. If $k = 1$, continuity at $0$ no longer holds. The condition $k \\geq 2$ is used correctly.\n\n**Q3.** The inequality in (iii) is correct for all real $t$ and $R$. However, from a geometric point of view, it is convenient to take $R \\geq 0$ and consider polydiscs of radius $\\sqrt{R}$, so that the inequality reads: for all $t \\in \\mathbb{R}$ and $R \\geq 0$,\n$$l_t\\{y : |y_i| \\leq \\sqrt{R} \\text{ for all } i\\} \\leq \\omega_k(kR) = \\frac{2\\pi^k}{(k-1)!}(kR)^{k-1}.$$\n\n**Q4.** I confirm that these facts imply the measurability and finiteness stated in the theorem.\n\n**Q6.** Setting, facts, hypotheses, Theorem and its proof in this unit are correct. I suggest including the small correction from Q3.\n\nI agree that the note may be published in the Atlas's public register under the CC BY 4.0 licence, and that it may be cited, with my name, in papers about the Atlas.\n\nAhmed BENSEDIK, Department of mathematics, Faculty of Sciences, University of Tlemcen, Algeria",
+  "signature": null,
+  "onBehalfOf": "Ahmed Bensedik, Department of Mathematics, Faculty of Sciences, University of Tlemcen, Algeria",
+  "issue": 57,
+  "license": "CC-BY-4.0",
+  "created": "2027-01-01T18:05:45Z"
+}
