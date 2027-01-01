@@ -102,6 +102,14 @@ class Directory(unittest.TestCase):
             self.assertEqual(data['reviewed'], [{'name': 'Ann Doe', 'affiliation': 'Example University', **country}])
             self.assertEqual(data['agreed'], [])
 
+    def test_update_reads_linked_orcid_and_pr_china(self):
+        for signed, shown in (('Independent Researcher, [ORCID](https://orcid.org/0000-0002-1825-0097)',
+                               {'affiliation': 'Independent Researcher'}),
+                              ('Example University, P. R. China', {'affiliation': 'Example University', 'country': 'China'})):
+            record = dict(id='issue-1', issue=1, reviewer='filer', signature=None, onBehalfOf='Ann Doe, ' + signed)
+            data, _ = self.refresh('# Ann Doe\n', [record])
+            self.assertEqual(data['reviewed'], [dict(name='Ann Doe', **shown)])
+
     def test_reject_email_in_fallback(self):
         bad = dict(self.records[0], onBehalfOf='New Reviewer, user@example.org')
         with self.assertRaisesRegex(ValueError, 'Email'):

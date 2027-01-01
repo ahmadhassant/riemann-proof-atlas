@@ -88,11 +88,13 @@
     },
     {
       "name": "Junhao Chen",
-      "affiliation": "SIGS, Tsinghua University"
+      "affiliation": "SIGS, Tsinghua University",
+      "country": "China"
     },
     {
       "name": "Erbin Yan",
-      "affiliation": "Northwest University"
+      "affiliation": "Northwest University",
+      "country": "China"
     },
     {
       "name": "Jean Yves Semegni",
@@ -119,12 +121,13 @@
     },
     {
       "name": "Raj Dipeshbhai Parekh",
-      "affiliation": "Independent Researcher, [",
+      "affiliation": "Independent Researcher",
       "orcid": "0000-0001-9524-8516"
     },
     {
       "name": "Netzer Moriya",
       "affiliation": "siOnet - Applied Modeling Research",
+      "country": "USA",
       "orcid": "0009-0004-3693-1971"
     },
     {
@@ -135,7 +138,8 @@
     },
     {
       "name": "Xuan Wang",
-      "affiliation": "School of Mathematical Sciences, Anhui University"
+      "affiliation": "School of Mathematical Sciences, Anhui University",
+      "country": "China"
     },
     {
       "name": "Pham Anh Tu",
@@ -145,7 +149,8 @@
     },
     {
       "name": "Zhixuan Sheng",
-      "affiliation": "Qiuzhen College, Tsinghua University, P. R. China"
+      "affiliation": "Qiuzhen College, Tsinghua University",
+      "country": "China"
     },
     {
       "name": "Ahmed Bensedik",
@@ -155,6 +160,7 @@
     {
       "name": "Victor Henrique Cabral Pinheiro",
       "affiliation": "Department of Nuclear Engineering, Federal University of Rio de Janeiro, Brazil, and Institute of Computer Science, University of Tartu, Estonia",
+      "country": "Estonia",
       "orcid": "0000-0003-1112-2620"
     }
   ],

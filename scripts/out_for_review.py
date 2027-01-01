@@ -47,7 +47,7 @@ RETRIES = 3
 COUNTRIES = dict(pair.split('=') for pair in (
     'AE=United Arab Emirates|AR=Argentina|AT=Austria|AU=Australia|BD=Bangladesh|BE=Belgium|BG=Bulgaria|BN=Brunei|'
     'BR=Brazil|CA=Canada|CH=Switzerland|CL=Chile|CM=Cameroon|CN=China|CO=Colombia|CZ=Czech Republic|DE=Germany|'
-    'DK=Denmark|DZ=Algeria|EG=Egypt|ES=Spain|ET=Ethiopia|FI=Finland|FR=France|GB=United Kingdom|GH=Ghana|GR=Greece|'
+    'DK=Denmark|DZ=Algeria|EE=Estonia|EG=Egypt|ES=Spain|ET=Ethiopia|FI=Finland|FR=France|GB=United Kingdom|GH=Ghana|GR=Greece|'
     'HK=Hong Kong|HR=Croatia|HU=Hungary|ID=Indonesia|IE=Ireland|IL=Israel|IN=India|IQ=Iraq|IR=Iran|IT=Italy|JO=Jordan|'
     'JP=Japan|KE=Kenya|KR=South Korea|KW=Kuwait|LB=Lebanon|LK=Sri Lanka|MA=Morocco|MN=Mongolia|MX=Mexico|MY=Malaysia|'
     'NG=Nigeria|NL=Netherlands|NO=Norway|NP=Nepal|NZ=New Zealand|OM=Oman|PH=Philippines|PK=Pakistan|PL=Poland|'
@@ -210,13 +210,13 @@ def refresh_directory(data, records, folder):
         if any(n == p['name'] and a.startswith(p['affiliation']) for n, a in pairs for p in data['reviewed']):
             continue
         name, affiliation = next((pair for pair in pairs if all(pair)), pairs[0])
-        affiliation = re.split(r'[\s,.;(]*\bORCID\b', affiliation, flags=re.I)[0].strip()
+        affiliation = re.split(r'[\s,.;(\[]*\bORCID\b', affiliation, flags=re.I)[0].strip()
         key = reviews.reviewer_key({'onBehalfOf': name})
         if not name or not affiliation or key in listed:
             notes.append(f'{name or "A reviewer without a signed name"}: add to {DIRECTORY} by hand')
             continue
         person = {'name': name, 'affiliation': affiliation}
-        country = affiliation.rpartition(',')[2].strip()
+        country = re.sub(r'^P\. ?R\. ?(?=China$)', '', affiliation.rpartition(',')[2].strip())
         if country in COUNTRIES.values() and ',' in affiliation:
             person = {'name': name, 'affiliation': affiliation.rpartition(',')[0].strip(), 'country': country}
         data['agreed'] = [p for p in data['agreed'] if reviews.reviewer_key({'onBehalfOf': p['name']}) != key]
