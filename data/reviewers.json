@@ -88,11 +88,13 @@
     },
     {
       "name": "Junhao Chen",
-      "affiliation": "SIGS, Tsinghua University"
+      "affiliation": "SIGS, Tsinghua University",
+      "country": "China"
     },
     {
       "name": "Erbin Yan",
-      "affiliation": "Northwest University"
+      "affiliation": "Northwest University",
+      "country": "USA"
     },
     {
       "name": "Jean Yves Semegni",
@@ -125,6 +127,7 @@
     {
       "name": "Netzer Moriya",
       "affiliation": "siOnet - Applied Modeling Research",
+       "country": "USA",
       "orcid": "0009-0004-3693-1971"
     },
     {
@@ -135,7 +138,8 @@
     },
     {
       "name": "Xuan Wang",
-      "affiliation": "School of Mathematical Sciences, Anhui University"
+      "affiliation": "School of Mathematical Sciences, Anhui University",
+      "country": "China"
     },
     {
       "name": "Pham Anh Tu",
