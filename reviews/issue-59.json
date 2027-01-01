@@ -1,0 +1,14 @@
+{
+  "id": "issue-59",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.Adelic.Unitary.GramMatrix",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Victor Henrique Cabral Pinheiro, received on 1 January 2027, filed on their behalf with their permission to publish. It covers the unit note \"The Gram matrix of a hermitian space with an adelic orthonormal basis\" (v1.1, 4 pages), source lsernau/grh-lean at commit 72fead1. The signed review follows as received; only the layout is changed.\n\nThe reviewer wrote with the answers: \"I disclose that I did use a.i. as a helper when going through the files but not more than what it was allowed.\"\n\n**Q1. The definition:** Yes it is a reasonable way since the pair (J, x) is a hermitian form J on Eⁿ together with an adelic basis x. That basis is orthonormal for diag(s) at every infinite place, orthonormal for the unit form at every finite place, and integral at almost all places. Nothing is assumed tacitly, because J invertible, J hermitian and x invertible follow from (1).\n\n**Q2. Formulas:** Yes. Δ(J) = (x⁻¹)∗ S x⁻¹ and Δ(J⁻¹) = xSx∗, with the stars in the right places. Inverting the first formula directly gives the second.\n\n**Q3. Consequences:** Yes. It is invertible as Δ(det J) is a unit of the nonzero ring 𝔸, so det J ≠ 0 in the field E, and Hermitian since Δ(J∗) = Δ(J)∗ = Δ(J), and Δ is injective, so J∗ = J.\n\n**Q4. The group:** Yes. m∗Sm = S gives the left inverse Sm∗S, so m is invertible, since a one-sided inverse is two-sided over a commutative ring. When read component by component, the equation says exactly that m belongs to G.\n\n**Q5. Clarity:** I don’t think so.\n\n**Q6. Signed note:** I conclude that this unit is sound, correct and clear enough. Approve. I approve that this appear’s in atlas public register as explained in the e-mail and that it is published under the CC BY 4.0 licence and may be cited, with my name, in papers about the atlas. Name: Victor Henrique Cabral Pinheiro. Name for citations: PINHEIRO, V.H.C. My affiliations are: 1. Department of Nuclear Engineering, Federal University of Rio de Janeiro, Rio de Janeiro, Brazil and 2. Institute of Computer Science, University of Tartu, Tartu, Estonia. I agree that my ORCID ID be included. It’s: 0000-0003-1112-2620.",
+  "signature": null,
+  "onBehalfOf": "Victor Henrique Cabral Pinheiro, Department of Nuclear Engineering, Federal University of Rio de Janeiro, Brazil, and Institute of Computer Science, University of Tartu, Estonia",
+  "issue": 59,
+  "license": "CC-BY-4.0",
+  "created": "2027-01-01T18:55:44Z"
+}
