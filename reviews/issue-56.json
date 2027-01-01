@@ -1,0 +1,14 @@
+{
+  "id": "issue-56",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.CM.Integrality.Doubling",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Zhixuan Sheng on 1 January 2027, filed on their behalf with their permission to publish. It covers the unit note \"Doubling formulas for theta and sigma, and good reduction of doubling\" (v1.1, 4 pages), source lsernau/grh-lean at commit 72fead1. The review follows as received; only the layout is changed.\n\nI have read the unit \"Lib.CM.Integrality.Doubling\" carefully and have checked the proofs. The following are my answers.\n\n**Q1.** Lemma 1 and Lemma 2 are correct. The exponential factors and signs are correct. $c_0^4 = 1$ is proved completely, including the choice $z = t/2$.\n\n**Q2.** Theorem 3 is correct. The passage of (a) and (c) from \"off $t + \\Lambda$\" to all of $\\mathbb{C}$ is justified by F6.\n\n**Q3.** Lemma 4 and Theorem 5 are correct. The condition \"$c^4 \\neq 64$\" is valid in every characteristic. The reduction argument is complete.\n\n**Q4.** Theorem 6 is correct. F1-F6 are correctly stated. And F1-F6 come from two other units, which should be reviewed separately.\n\n**Q5.** In Lemma 4(b), I suggest making the phrase \"applied to pairs coordinate by coordinate\" more explicit by writing \"$f(w_0,w_1)=(f(w_0),f(w_1))$\". In Remark (b) on page 3, I suggest specifying the numerical test cases, although these experiments are not part of the proof.\n\n**Q6.** Conclusion: This unit is mathematically correct.\n\nName: Zhixuan Sheng. Affiliation: Qiuzhen College, Tsinghua University, P. R. China.\n\nI agree that the review note may be published in the Atlas's public register under the CC BY 4.0 licence and may be cited, with my name, in papers about the Atlas.",
+  "signature": null,
+  "onBehalfOf": "Zhixuan Sheng, Qiuzhen College, Tsinghua University, P. R. China",
+  "issue": 56,
+  "license": "CC-BY-4.0",
+  "created": "2027-01-01T14:55:47Z"
+}
