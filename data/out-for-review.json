@@ -1,7 +1,8 @@
 {
  "asOf": "2027-01-02",
- "people": 227,
+ "people": 229,
  "reviewers": {
+  "Lib.Adelic.Adeles.AdditiveCharacter": 1,
   "Lib.Adelic.Adeles.Basic": 1,
   "Lib.Adelic.Hecke.Basic": 2,
   "Lib.Adelic.QuotientMeasure.Basic": 2,
@@ -15,6 +16,7 @@
   "Lib.Adelic.TraceFormula.LineCount": 2,
   "Lib.Adelic.TraceFormula.LineDeterminant": 2,
   "Lib.Adelic.TraceFormula.TestFunction": 1,
+  "Lib.Adelic.Unitary.ComponentsAndBlockSums": 1,
   "Lib.Adelic.Unitary.Defs": 2,
   "Lib.Adelic.Unitary.GramMatrix": 2,
   "Lib.Adelic.Witt.SmoothWitt": 2,
@@ -95,6 +97,7 @@
   "Lib.General.LinearAlgebra.HermiteForm": 2,
   "Lib.General.LinearAlgebra.HermitianMatrices": 2,
   "Lib.General.LinearAlgebra.IdempotentRadical": 2,
+  "Lib.General.LinearAlgebra.IntegralLattices": 1,
   "Lib.General.LinearAlgebra.MatricesNearIdentity": 3,
   "Lib.General.LinearAlgebra.MatrixNormBounds": 3,
   "Lib.General.LinearAlgebra.MatrixPolynomials": 4,
@@ -157,6 +160,7 @@
   "New.Reduction.Data.Sizes": 2,
   "New.Reduction.Lattices.Colength": 2,
   "New.Reduction.Lattices.Heights": 2,
+  "New.Reduction.Lattices.TwistedLattice": 1,
   "New.Reduction.MainInequality": 2,
   "New.Reduction.OneSidedBound": 2,
   "New.Reduction.PrimeSums": 2,
