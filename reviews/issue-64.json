@@ -1,0 +1,14 @@
+{
+  "id": "issue-64",
+  "revision": "72fead102f663d5c7a407964a13dc0cf9d977207",
+  "target": "Lib.Base",
+  "kind": "approve",
+  "resolves": null,
+  "reviewer": "ahmadhassant",
+  "notes": "Review sent by email by Burak Arslan on 2 January 2027, filed on their behalf with their permission to publish. It covers the unit note of Lib.Base (version 1, 2 pages), source lsernau/grh-lean at commit 72fead1. The answers follow as received; only the layout is changed.\n\n**Q1.** Yes, the identity is correct, and B does not need to be square.\n\n**Q2.** Yes. The rule star(ab) = star(b) star(a) is used in the right order, and commutativity is not needed. For example, for the quaternions B = i, x = j, y = k both sides are 1.\n\n**Q3.** Yes. Both sides add up the same products in a different order, like swapping two nested loops in a program. If one of the index sets is empty, both sides are 0.\n\n**Q4.** Yes. For example, with x = 2 and y = (3, 4) both sides are 6 - 8i.\n\n**Q5.** No, the note is clear.\n\n**Q6.** I checked the statement, the proof and the example myself and found no error and no gap. I approve the unit. You may publish this review in the Atlas's public register under the CC BY 4.0 licence and cite it, with my name, in papers about the Atlas.\n\nTo be sure, I also had Claude and Gemini check it. They found no error either; Claude only noted that for an empty sum the proof also uses star(0) = 0, which follows from the rules in the note.\n\nBurak Arslan\nIndependent researcher, Ankara, Turkey\nB.Sc. in Computer Engineering, Ankara University (2020)",
+  "signature": null,
+  "onBehalfOf": "Burak Arslan, Independent researcher, Ankara, Turkey",
+  "issue": 64,
+  "license": "CC-BY-4.0",
+  "created": "2027-01-02T12:13:01Z"
+}
