@@ -30,10 +30,12 @@ const NOTES = new Set(['statement', 'New.Main', 'Lib.Analytic.Landau', 'Lib.Anal
 const noteUrl = id => `docs/notes/${encodeURIComponent(id)}.pdf`;
 // How the unit notes were written. The full statement is on the About and Volunteer pages; wherever notes are
 // offered, a short form links to it. Keep one wording, so that the pages never say different things.
-const NOTE_ORIGIN = 'All the unit notes, including those already sent to reviewers, were drafted by Claude (Anthropic) from the Lean source. ' +
-  'Many of them, but not all, were also compared with the Lean source by a second AI tool, Codex (OpenAI). ' +
-  'Neither replaces a human check: the mathematics of the notes is for the reviewers to check, so please read them critically.';
-const noteOrigin = () => el('p', {className: 'small'}, 'The notes were drafted by Claude, an AI system, from the Lean source; their mathematics is for the reviewers to check. ',
+const NOTE_ORIGIN = 'The unit notes were made in two ways. The earlier ones were drafted by Claude (Anthropic) directly from the Lean source, ' +
+  'and many of them, but not all, were also compared with the source by a second AI tool, Codex (OpenAI). ' +
+  'In the newer ones, a program with fixed rules and no AI writes the definitions and statements from the Lean source, Claude drafts the rest, and Codex compares the note with the source. ' +
+  'The project lead, a computer scientist, looks through all the notes for anything unusual, in some cases only after they were sent, but does not check the mathematics. ' +
+  'None of this replaces a human check: the mathematics of the notes is for the reviewers to check, so please read them critically.';
+const noteOrigin = () => el('p', {className: 'small'}, 'Claude, an AI system, drafted the earlier notes from the Lean source. In the newer ones, a program without AI writes the statements and Claude drafts the rest. The mathematics is for the reviewers to check. ',
   el('a', {href: '#about', textContent: 'How the notes were written'}));
 const CREDIT = 'Every review is credited by name in the Atlas’s public register, and reviewers who complete two units are invited to co-author the results paper.';
 
@@ -688,7 +690,6 @@ function renderAbout() {
     noteFlow(),
     el('h3', {textContent: 'How the unit notes were written'}),
     el('p', {textContent: NOTE_ORIGIN}),
-    el('p', {textContent: 'This describes the notes made before the program in the figures above. In a note made with the program, the program writes the definitions and statements, and Claude drafts the rest.'}),
     el('h3', {textContent: 'Build report'}),
     r ? el('pre', {textContent: JSON.stringify(r, null, 1)}) : el('p', {textContent: loaded ? 'The build report could not be loaded. Reload the page to try again.' : 'Loading…'}));
 }
